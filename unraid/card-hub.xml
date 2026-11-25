@@ -53,5 +53,5 @@ Spanish/French).
 
   <Config Name="App Data" Target="/data" Default="/mnt/user/appdata/card-hub" Mode="rw" Description="SQLite database and card images." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/card-hub</Config>
 
-  <Config Name="Session Secret" Target="SESSION_SECRET" Default="" Mode="" Description="Random string used to sign login sessions - set this to something unique, especially if exposing this beyond your own LAN." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Session Secret" Target="SESSION_SECRET" Default="" Mode="" Description="Random string used to sign login sessions - Optional. Leave empty and Card-Hub makes a private one and keeps it in /data. Set your own (16+ characters) if you prefer." Type="Variable" Display="always" Required="false" Mask="true"></Config>
 </Container>

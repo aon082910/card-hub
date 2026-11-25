@@ -1,5 +1,6 @@
 const express = require('express');
 const { getSetting, setSetting } = require('../db');
+const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -9,7 +10,7 @@ const router = express.Router();
 // before relying on it. Register an app at developer.ebay.com to get a Client ID,
 // Client Secret, and a RuName (redirect URI) first, then paste them into Settings.
 
-router.get('/ebay/connect', (req, res) => {
+router.get('/ebay/connect', requireAdmin, (req, res) => {
   const clientId = getSetting('ebay_client_id');
   const redirectUri = getSetting('ebay_redirect_uri');
   if (!clientId || !redirectUri) {
@@ -20,7 +21,7 @@ router.get('/ebay/connect', (req, res) => {
   res.json({ url });
 });
 
-router.get('/ebay/callback', async (req, res) => {
+router.get('/ebay/callback', requireAdmin, async (req, res) => {
   const { code } = req.query;
   const clientId = getSetting('ebay_client_id');
   const clientSecret = getSetting('ebay_client_secret');

@@ -2,6 +2,36 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db, getSetting, logAudit } = require('../db');
 
+const MIN_PASSWORD = 8;
+const ROLES = new Set(['admin', 'member']);
+
+// Login rate limit: after 10 failures for one username+address in 15 minutes, refuse for the rest of the window.
+const FAILS = new Map();
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILS = 10;
+function failKey(req, username) { return `${req.ip}|${String(username).toLowerCase()}`; }
+function tooManyFails(key) {
+  const f = FAILS.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > WINDOW_MS) { FAILS.delete(key); return false; }
+  return f.count >= MAX_FAILS;
+}
+function noteFail(key) {
+  const f = FAILS.get(key);
+  if (!f || Date.now() - f.first > WINDOW_MS) FAILS.set(key, { count: 1, first: Date.now() });
+  else f.count += 1;
+  if (FAILS.size > 5000) for (const [k, v] of FAILS) if (Date.now() - v.first > WINDOW_MS) FAILS.delete(k);
+}
+
+// A fresh session id after authenticating, so a pre-login id can never become a logged-in one.
+function startSession(req, userId, cb) {
+  req.session.regenerate((err) => {
+    if (err) return cb(err);
+    req.session.userId = userId;
+    req.session.save(cb);
+  });
+}
+
 const router = express.Router();
 
 // Public self-registration - every account gets its own private collection (Card-Hub is
@@ -12,29 +42,40 @@ router.post('/register', (req, res) => {
   }
   const { username, password } = req.body;
   if (!username || username.trim().length < 3) return res.status(400).json({ error: 'username must be at least 3 characters' });
-  if (!password || password.length < 4) return res.status(400).json({ error: 'password must be at least 4 characters' });
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD) return res.status(400).json({ error: `password must be at least ${MIN_PASSWORD} characters` });
+  if (typeof username !== 'string') return res.status(400).json({ error: 'username required' });
   const hash = bcrypt.hashSync(password, 10);
+  let info;
   try {
-    const info = db.prepare('INSERT INTO users (username, password_hash, role, must_change_password) VALUES (?, ?, ?, 0)')
+    info = db.prepare('INSERT INTO users (username, password_hash, role, must_change_password) VALUES (?, ?, ?, 0)')
       .run(username.trim(), hash, 'member');
-    req.session.userId = info.lastInsertRowid;
+  } catch {
+    return res.status(400).json({ error: 'That username is already taken.' });
+  }
+  startSession(req, info.lastInsertRowid, (err) => {
+    if (err) return res.status(500).json({ error: 'could not start session' });
     logAudit({ userId: info.lastInsertRowid, username: username.trim(), action: 'create', entityType: 'user', entityId: info.lastInsertRowid, details: 'self-registered' });
     res.status(201).json({ id: info.lastInsertRowid, username: username.trim(), role: 'member', must_change_password: false });
-  } catch {
-    res.status(400).json({ error: 'That username is already taken.' });
-  }
+  });
 });
 
 router.post('/login', (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) return res.status(400).json({ error: 'username and password required' });
+  if (typeof username !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'username and password required' });
+  const key = failKey(req, username);
+  if (tooManyFails(key)) return res.status(429).json({ error: 'Too many failed logins. Try again in 15 minutes.' });
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    noteFail(key);
     return res.status(401).json({ error: 'invalid credentials' });
   }
-  req.session.userId = user.id;
-  logAudit({ userId: user.id, username: user.username, action: 'login', entityType: 'user', entityId: user.id });
-  res.json({ id: user.id, username: user.username, role: user.role, must_change_password: !!user.must_change_password });
+  FAILS.delete(key);
+  startSession(req, user.id, (err) => {
+    if (err) return res.status(500).json({ error: 'could not start session' });
+    logAudit({ userId: user.id, username: user.username, action: 'login', entityType: 'user', entityId: user.id });
+    res.json({ id: user.id, username: user.username, role: user.role, must_change_password: !!user.must_change_password });
+  });
 });
 
 router.post('/logout', (req, res) => {
@@ -51,7 +92,8 @@ router.get('/me', (req, res) => {
 router.post('/change-password', (req, res) => {
   if (!req.session.userId) return res.status(401).json({ error: 'not logged in' });
   const { currentPassword, newPassword } = req.body;
-  if (!newPassword || newPassword.length < 4) return res.status(400).json({ error: 'new password too short' });
+  if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD) return res.status(400).json({ error: `new password must be at least ${MIN_PASSWORD} characters` });
+  if (newPassword === 'admin') return res.status(400).json({ error: 'choose a password other than the default' });
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId);
   if (!bcrypt.compareSync(currentPassword || '', user.password_hash)) {
     return res.status(401).json({ error: 'current password incorrect' });
@@ -80,6 +122,8 @@ router.get('/users', requireAdmin, (req, res) => {
 router.post('/users', requireAdmin, (req, res) => {
   const { username, password, role = 'member' } = req.body;
   if (!username || !password) return res.status(400).json({ error: 'username and password required' });
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD) return res.status(400).json({ error: `password must be at least ${MIN_PASSWORD} characters` });
+  if (!ROLES.has(role)) return res.status(400).json({ error: 'role must be admin or member' });
   const hash = bcrypt.hashSync(password, 10);
   try {
     const info = db.prepare('INSERT INTO users (username, password_hash, role, must_change_password) VALUES (?, ?, ?, 1)')

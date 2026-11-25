@@ -4,6 +4,11 @@ const path = require('path');
 const fs = require('fs');
 const { db, IMAGES_DIR, logAudit } = require('../db');
 const { lookupPrice } = require('../lib/priceProviders');
+const { fetchPublic } = require('../lib/safeFetch');
+const crypto = require('crypto');
+
+const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+const randomName = (ext) => `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${ext}`;
 
 const router = express.Router();
 
@@ -22,11 +27,16 @@ const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, IMAGES_DIR),
     filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname) || '.jpg';
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+      const ext = path.extname(file.originalname).toLowerCase();
+      cb(null, randomName(IMAGE_EXTS.has(ext) ? ext : '.jpg'));
     },
   }),
   limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype) && IMAGE_EXTS.has(path.extname(file.originalname).toLowerCase() || '.jpg');
+    if (!ok) return cb(Object.assign(new Error('only JPEG, PNG, WebP or GIF images are allowed'), { status: 400 }));
+    cb(null, true);
+  },
 });
 
 const CARD_FIELDS = [
@@ -242,12 +252,10 @@ router.post('/:id/import-image', async (req, res) => {
   const { url, side = 'front' } = req.body;
   if (!url) return res.status(400).json({ error: 'url required' });
   try {
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`fetch failed (${resp.status})`);
-    const contentType = resp.headers.get('content-type') || '';
-    const ext = contentType.includes('png') ? '.png' : contentType.includes('webp') ? '.webp' : '.jpg';
-    const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    const buffer = Buffer.from(await resp.arrayBuffer());
+    const { buffer, contentType } = await fetchPublic(String(url));
+    if (!/^image\/(jpeg|png|webp|gif)/.test(contentType)) throw new Error('that URL is not a JPEG, PNG, WebP or GIF image');
+    const ext = contentType.includes('png') ? '.png' : contentType.includes('webp') ? '.webp' : contentType.includes('gif') ? '.gif' : '.jpg';
+    const filename = randomName(ext);
     fs.writeFileSync(path.join(IMAGES_DIR, filename), buffer);
     const info = db.prepare('INSERT INTO card_images (card_id, filename, side) VALUES (?, ?, ?)')
       .run(card.id, filename, side === 'back' ? 'back' : side === 'other' ? 'other' : 'front');

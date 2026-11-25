@@ -1,6 +1,7 @@
 const express = require('express');
 const { db, getSetting, setSetting } = require('../db');
 const { sendWebhook, runDigest } = require('../lib/notifyJob');
+const { requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -23,16 +24,22 @@ const PUBLIC_KEYS = [
   'ocr_provider', 'surya_endpoint_url', 'surya_api_key',
 ];
 
+// What a non-admin account may read: display and feature flags only. Webhook, eBay, TCGplayer and OCR
+// endpoint settings are admin-only.
+const MEMBER_KEYS = new Set(['site_title', 'default_theme', 'registration_enabled', 'price_provider', 'ocr_provider', 'snapshot_enabled']);
+
 router.get('/', (req, res) => {
   const out = {};
+  const isAdmin = req.user && req.user.role === 'admin';
   for (const key of PUBLIC_KEYS) {
+    if (!isAdmin && !MEMBER_KEYS.has(key)) continue;
     const val = getSetting(key);
     out[key] = SECRET_KEYS.has(key) && val ? '••••••••' : val;
   }
   res.json(out);
 });
 
-router.put('/', (req, res) => {
+router.put('/', requireAdmin, (req, res) => {
   for (const [key, value] of Object.entries(req.body)) {
     if (!PUBLIC_KEYS.includes(key)) continue;
     if (SECRET_KEYS.has(key) && value === '••••••••') continue; // unchanged masked value
@@ -41,12 +48,12 @@ router.put('/', (req, res) => {
   res.status(204).end();
 });
 
-router.get('/audit-log', (req, res) => {
+router.get('/audit-log', requireAdmin, (req, res) => {
   const rows = db.prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT 300').all();
   res.json(rows);
 });
 
-router.post('/test-webhook', async (req, res) => {
+router.post('/test-webhook', requireAdmin, async (req, res) => {
   if (!getSetting('notify_webhook_url')) return res.status(400).json({ error: 'Set a Webhook URL first.' });
   try {
     const ok = await sendWebhook('Card-Hub: this is a test notification.');
@@ -57,7 +64,7 @@ router.post('/test-webhook', async (req, res) => {
   }
 });
 
-router.post('/send-digest-now', async (req, res) => {
+router.post('/send-digest-now', requireAdmin, async (req, res) => {
   if (!getSetting('notify_webhook_url')) return res.status(400).json({ error: 'Set a Webhook URL first.' });
   try {
     const result = await runDigest();

@@ -11,4 +11,4 @@ services:
     environment:
       - PORT=8080
       - DATA_DIR=/data
-      - SESSION_SECRET=change-this-to-a-random-string
+      - SESSION_SECRET=

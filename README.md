@@ -20,7 +20,7 @@ Image: [allornothing/card-hub](https://hub.docker.com/r/allornothing/card-hub) Â
 |---|---|---|
 | Port | `8080` | Web UI |
 | `/data` | `/mnt/user/appdata/card-hub` | Database and card images |
-| `SESSION_SECRET` | none, required | Signs login sessions |
+| `SESSION_SECRET` | generated, kept in /data | Signs login sessions; set your own (16+ chars) to override |
 
 ## First login
 
