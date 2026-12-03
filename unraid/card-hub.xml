@@ -30,6 +30,14 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 2.1.2 (2026-12-03)
+Security update. Importing an image from a URL now only reaches public internet
+addresses, and uploads must be JPEG, PNG, WebP or GIF. Webhook, eBay and OCR
+settings and the audit log are now admin only. New passwords need at least 8
+characters, and accounts still on the default or an admin-set password must
+change it at sign-in. Failed logins are rate limited. Session Secret is now
+optional: if it is empty or a placeholder, Card-Hub makes its own and keeps it
+in /data, so everyone signs in again once after this update.
 ### 1.0.0
 Initial release. Collection management, camera/barcode scanning, OCR text extraction,
 live Pokemon/Yu-Gi-Oh/Magic card lookup and pricing, grading submission tracker with
@@ -38,7 +46,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-09-07</Date>
+  <Date>2026-12-03</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 
