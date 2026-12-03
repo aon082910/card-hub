@@ -110,6 +110,13 @@ test('cross-origin writes are refused', async () => {
   assert.equal(r.status, 403);
 });
 
+test('same-origin writes pass, also behind a proxy that rewrites Host', async () => {
+  const host = `127.0.0.1:${PORT}`;
+  assert.equal((await req('PUT', '/api/settings', { cookie: adminCookie, body: { site_title: 'A' }, headers: { origin: `http://${host}` } })).status, 204);
+  const proxied = { origin: 'https://cards.example.com', 'x-forwarded-host': 'cards.example.com' };
+  assert.equal((await req('PUT', '/api/settings', { cookie: adminCookie, body: { site_title: 'B' }, headers: proxied })).status, 204);
+});
+
 test('login is rate limited', async () => {
   let last;
   for (let i = 0; i < 12; i++) last = await req('POST', '/api/auth/login', { body: { username: 'ghost', password: 'nope-nope' } });

@@ -28,7 +28,10 @@ function sameOriginOnly(req, res, next) {
   let host;
   try { host = new URL(origin).host; } catch { return res.status(403).json({ error: 'bad origin' }); }
   const allowed = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
-  if (host === req.headers.host || allowed.includes(origin)) return next();
+  // A reverse proxy may rewrite Host to the container address and pass the public name in
+  // X-Forwarded-Host. A browser cannot set that header on a cross-site form post, so it is safe to accept.
+  const fwdHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+  if (host === req.headers.host || (fwdHost && host === fwdHost) || allowed.includes(origin)) return next();
   res.status(403).json({ error: 'cross-origin request refused' });
 }
 

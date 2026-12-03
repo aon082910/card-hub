@@ -5,6 +5,7 @@ import Nav from './components/Nav.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import SharePage from './pages/SharePage.jsx';
+import ChangePassword from './pages/ChangePassword.jsx';
 import Friends from './pages/Friends.jsx';
 import Messages from './pages/Messages.jsx';
 import FriendCollection from './pages/FriendCollection.jsx';
@@ -42,6 +43,7 @@ export default function App() {
 
   if (user === undefined) return <div className="loading-shell">Loading...</div>;
   if (user === null) return location.pathname === '/register' ? <Register /> : <Login />;
+  if (user.must_change_password) return <ChangePassword />;
 
   return (
     <div className="app-shell">
