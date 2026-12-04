@@ -30,6 +30,15 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 2.1.3 (2026-12-04)
+Better card search when adding cards. Type a Pokemon name with its card number
+(for example "charizard 4" or "pikachu #25") to narrow the results. If a search
+finds more than 31 cards, Card-Hub says so and asks you to narrow it. After you
+add a card, "Add Another" starts the next one in the same game. Adding a card you
+already own now asks whether to raise its quantity, add it as a variant or add it
+as a separate card. The login page now tells a wrong password apart from a server
+that can't be reached. The app loads fresh files after each update instead of an
+old cached copy. Thanks to bradsk88 for these changes.
 ### 2.1.2 (2026-12-03)
 Security update. Importing an image from a URL now only reaches public internet
 addresses, and uploads must be JPEG, PNG, WebP or GIF. Webhook, eBay and OCR
@@ -46,7 +55,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-12-03</Date>
+  <Date>2026-12-04</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 
