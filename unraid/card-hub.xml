@@ -30,6 +30,12 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 2.2.0 (2026-12-19)
+The container no longer runs the app as root. It starts as root only to give
+/data to the PUID/PGID user (default 99:100, the Unraid default), then runs
+Card-Hub as that user. On the first start after this update, your appdata
+folder changes owner to 99:100; nothing else is needed. Adds a container
+health check, and the test suite now runs on every change.
 ### 2.1.3 (2026-12-04)
 Better card search when adding cards. Type a Pokemon name with its card number
 (for example "charizard 4" or "pikachu #25") to narrow the results. If a search
@@ -55,7 +61,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-12-04</Date>
+  <Date>2026-12-19</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 
