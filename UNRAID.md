@@ -17,6 +17,9 @@ Self-hosted trading card / sports card collection manager, modeled after
    account (`admin` / `admin`) and change the password immediately from
    **Settings -> Your Account**.
 
+Permissions: set `PUID`/`PGID` (default 99/100) if needed. The container drops root at start
+and chowns the App Data folder to that user on first start.
+
 ## Camera & barcode scanning over HTTPS
 
 Browsers only allow camera access in a secure context (`https://` or
