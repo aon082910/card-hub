@@ -30,6 +30,11 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.0.1 (2026-12-20)
+At start the container now gives every file in your appdata folder to the
+PUID/PGID user (default 99:100), not only the folder itself. Files left owned
+by root by versions before 2.2.0 are fixed on the first start; nothing else is
+needed. The build pipeline moved to current GitHub Actions versions.
 ### 3.0.0 (2026-12-20)
 New sign-in (AoN Sign-In 1.0.1). Back up your appdata folder before you update:
 passwords move to a new format at each sign-in, so 2.2.0 cannot read them again.
