@@ -30,6 +30,11 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.0.2 (2026-12-20)
+Sign-in module updated to AoN Sign-In 1.0.2. Behind a trusted proxy, a
+request that carries forwarding headers but no usable X-Forwarded-For is no
+longer treated as coming from the local network. This only matters when
+TRUSTED_PROXIES is set. Nothing to do when you update.
 ### 3.0.1 (2026-12-20)
 At start the container now gives every file in your appdata folder to the
 PUID/PGID user (default 99:100), not only the folder itself. Files left owned
