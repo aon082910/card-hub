@@ -6,8 +6,10 @@ import { api } from '../api.js';
 
 // Sign-in page. While an account has no password yet (a new install, or after reset-password), it also
 // offers the setup-code form: the code is printed only to the server log, never shown here.
+// With the second step on, a right password leads to the code page (authenticator code or backup code).
+// "Sign in with single sign-on" shows only when the server has it set up.
 export default function Login() {
-  const { login, setup } = useAuth();
+  const { login, loginCode, setup } = useAuth();
   const { t } = useLanguage();
   const [status, setStatus] = useState(null);
   const [mode, setMode] = useState('login');
@@ -17,6 +19,15 @@ export default function Login() {
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [stepCode, setStepCode] = useState('');
+
+  useEffect(() => {
+    // Back from the single sign-on provider: a plain error, or a hand-bound admin's second step.
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('sso_error')) setError(q.get('sso_error'));
+    if (q.get('second_step') === '1') setMode('code');
+    if (q.get('sso_error') || q.get('second_step')) window.history.replaceState(null, '', window.location.pathname);
+  }, []);
 
   useEffect(() => {
     api.authStatus().then((s) => {
@@ -37,9 +48,33 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await login(username, password);
+      const r = await login(username, password);
+      if (r && r.second_step) {
+        setPassword('');
+        setStepCode('');
+        setMode('code');
+      }
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // The second step (AoN Sign-In S-2FA-5): 5 minutes and 5 tries, then the password is needed again.
+  async function handleCode(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await loginCode(stepCode);
+    } catch (err) {
+      const m = /"step_ended":true/.test(err.message || '');
+      if (m) {
+        setMode('login');
+        setError(t('login_code_ended'));
+      } else if (err.status === 401) setError(t('login_code_wrong'));
+      else setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -70,6 +105,23 @@ export default function Login() {
     setError(null);
     setPassword('');
     setRepeat('');
+  }
+
+  if (mode === 'code') {
+    return (
+      <div className="login-shell">
+        <form className="login-card" onSubmit={handleCode}>
+          <h1>{t('login_code_title')}</h1>
+          <p className="hint-text">{t('login_code_intro')}</p>
+          {error && <p className="error-text">{error}</p>}
+          <label>{t('login_code_label')}
+            <input value={stepCode} onChange={(e) => setStepCode(e.target.value)} autoFocus autoComplete="one-time-code" inputMode="text" spellCheck={false} required />
+          </label>
+          <button className="btn primary" type="submit" disabled={busy}>{busy ? t('login_signing_in') : t('login_sign_in')}</button>
+          <p className="hint-text"><a href="#" onClick={(e) => { e.preventDefault(); switchMode('login'); }}>{t('login_setup_back')}</a></p>
+        </form>
+      </div>
+    );
   }
 
   if (mode === 'setup') {
@@ -112,6 +164,9 @@ export default function Login() {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
         </label>
         <button className="btn primary" type="submit" disabled={busy}>{busy ? t('login_signing_in') : t('login_sign_in')}</button>
+        {status && status.sso_enabled && (
+          <a className="btn" href="/api/auth/oidc/start" style={{ textAlign: 'center' }}>{t('login_sso')}</a>
+        )}
         {status && status.setup_pending && (
           <p className="hint-text"><a href="#" onClick={(e) => { e.preventDefault(); switchMode('setup'); }}>{t('login_setup_link')}</a></p>
         )}

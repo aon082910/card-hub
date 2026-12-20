@@ -62,6 +62,25 @@ addColumnsIfMissing('decks', { user_id: 'INTEGER REFERENCES users(id) ON DELETE 
 addColumnsIfMissing('ebay_watches', { user_id: 'INTEGER REFERENCES users(id) ON DELETE CASCADE' });
 addColumnsIfMissing('portfolio_snapshots', { user_id: 'INTEGER REFERENCES users(id) ON DELETE CASCADE' });
 
+// AoN Sign-In 2.0.1: the second step with an authenticator app (section 12) and single sign-on (section 11).
+// totp_secret: the authenticator secret, sealed with the key file (secondStep.js); NULL = second step off.
+// totp_pending: a secret being set up, sealed, until its first code works. totp_last_step: the step of the last
+// accepted code (no replay, S-2FA-1). backup_codes: JSON list of SHA-256 hashes (S-2FA-4).
+// oidc_key: the provider's "issuer|sub" bound to this account (S-OIDC-7). oidc_name: the provider's user name an
+// admin entered for a single sign-on account, bound at its first sign-in. source: 'local' or 'sso'.
+addColumnsIfMissing('users', {
+  totp_secret: 'TEXT',
+  totp_pending: 'TEXT',
+  totp_last_step: 'INTEGER NOT NULL DEFAULT 0',
+  backup_codes: 'TEXT',
+  oidc_key: 'TEXT',
+  oidc_name: 'TEXT',
+  source: "TEXT NOT NULL DEFAULT 'local'",
+});
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_oidc_key ON users(oidc_key)');
+// 'password' or 'sso': how the session was made. Sessions from older versions were all password sign-ins.
+addColumnsIfMissing('sessions', { kind: "TEXT NOT NULL DEFAULT 'password'" });
+
 // Only safe to create after the user_id backfill above - on an upgrade, schema.sql's own
 // CREATE TABLE IF NOT EXISTS is a no-op against the pre-existing cards table, so an index
 // on cards(user_id) inside schema.sql would fail with "no such column" before this point.

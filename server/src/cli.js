@@ -7,7 +7,9 @@
 // reset-password clears the account's password and ends all of its sessions. It cannot print a setup
 // code: the code lives only in the running server's memory. The server notices the cleared password
 // (on its next health check or sign-in page request) and prints a new setup code to its log.
-// Without a username it resets the first admin account.
+// Without a username it resets the first admin account. It also turns the account's second step off
+// (authenticator secret and backup codes) and removes its single sign-on link (AoN Sign-In S-SETUP-7), so the
+// setup code is the one way back in. Single sign-on accounts have no password here and are refused.
 
 const fs = require('fs');
 const path = require('path');
@@ -40,13 +42,18 @@ function resetPassword(username) {
     console.error(username ? `No account named "${username}".` : 'No admin account found.');
     process.exit(1);
   }
+  if (db.prepare('SELECT source FROM users WHERE id = ?').get(user.id).source === 'sso') {
+    console.error(`"${user.username}" signs in with single sign-on and has no password here. Remove the account in Settings instead.`);
+    process.exit(1);
+  }
   db.transaction(() => {
-    db.prepare("UPDATE users SET password_hash = '', must_change_password = 0 WHERE id = ?").run(user.id);
+    db.prepare(`UPDATE users SET password_hash = '', must_change_password = 0, totp_secret = NULL, totp_pending = NULL,
+                totp_last_step = 0, backup_codes = NULL, oidc_key = NULL WHERE id = ?`).run(user.id);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
   })();
   db.prepare('INSERT INTO audit_log (user_id, username, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?, ?)')
     .run(null, 'cli', 'update', 'user', user.id, 'reset-password');
-  console.log(`The password of "${user.username}" is cleared and its sessions are ended.`);
+  console.log(`The password of "${user.username}" is cleared and its sessions are ended. Its second step and any single sign-on link are removed.`);
   console.log('The server log shows a new setup code within a minute (Unraid: Docker > Card-Hub > Logs).');
   console.log('Open the sign-in page from your local network, choose "Set a password with a setup code",');
   console.log('and enter the username, the code and a new password.');

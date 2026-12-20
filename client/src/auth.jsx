@@ -12,8 +12,17 @@ export function AuthProvider({ children }) {
 
   useEffect(refresh, []);
 
+  // With the second step on, a right password answers { second_step: true } and no session yet: the page
+  // then asks for a code (loginCode).
   async function login(username, password) {
     const u = await api.login(username, password);
+    if (u && u.second_step) return u;
+    setUser(u);
+    return u;
+  }
+
+  async function loginCode(code) {
+    const u = await api.loginCode(code);
     setUser(u);
     return u;
   }
@@ -37,7 +46,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, setup, register, logout, refresh }}>
+    <AuthContext.Provider value={{ user, login, loginCode, setup, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

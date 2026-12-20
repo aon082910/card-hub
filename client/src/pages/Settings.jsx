@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../auth.jsx';
+import AccountSecurity from '../components/AccountSecurity.jsx';
 import { api } from '../api.js';
 import { useLanguage } from '../i18n.jsx';
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const { t } = useLanguage();
   const [settings, setSettings] = useState(null);
   const [saveMsg, setSaveMsg] = useState(null);
   const [users, setUsers] = useState([]);
-  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'member' });
+  const [newUser, setNewUser] = useState({ username: '', password: '', role: 'member', sso: false, sso_name: '' });
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
   const [pwMsg, setPwMsg] = useState(null);
   const [auditLog, setAuditLog] = useState([]);
@@ -162,7 +163,14 @@ export default function Settings() {
       setUserMsg(m ? m[1] : 'Could not add the user.');
       return;
     }
-    setNewUser({ username: '', password: '', role: 'member' });
+    setNewUser({ username: '', password: '', role: 'member', sso: false, sso_name: '' });
+    load();
+  }
+
+  // AoN Sign-In S-2FA-3: an admin can turn the second step off for another account (a lost phone). Logged.
+  async function handleSecondStepOff(u) {
+    if (!confirm(`Turn off the second step for ${u.username}? They can then sign in with the password alone.`)) return;
+    await api.secondStepOff(u.id);
     load();
   }
 
@@ -194,7 +202,8 @@ export default function Settings() {
 
       <section className="panel">
         <h2>Your Account</h2>
-        <form className="card-form" onSubmit={handleChangePassword}>
+        {user?.source === 'sso' && <p className="hint-text">This account signs in with single sign-on and has no password here.</p>}
+        {user?.source !== 'sso' && <form className="card-form" onSubmit={handleChangePassword}>
           <div className="form-grid">
             <label>Current Password
               <input type="password" value={pwForm.currentPassword} onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })} />
@@ -205,8 +214,10 @@ export default function Settings() {
           </div>
           {pwMsg && <p className={pwMsg.ok ? 'hint-text' : 'error-text'}>{pwMsg.text}</p>}
           <button className="btn primary" type="submit">Change Password</button>
-        </form>
+        </form>}
       </section>
+
+      <AccountSecurity user={user} refresh={refresh} />
 
       <section className="panel">
         <h2>Personal API Token</h2>
@@ -250,14 +261,22 @@ export default function Settings() {
             <input type="checkbox" checked={settings.registration_enabled === true} onChange={(e) => set('registration_enabled', e.target.checked)} />
             Allow self-registration (anyone who can reach the sign-in page can create their own account; off by default)
           </label>
+          {user.sso_enabled && (
+            <label className="checkbox-label" style={{ marginBottom: '0.75rem' }}>
+              <input type="checkbox" checked={settings.sso_create_accounts === true} onChange={(e) => set('sso_create_accounts', e.target.checked)} />
+              Make a member account at a person's first single sign-on (off by default; never an admin, never a name already taken)
+            </label>
+          )}
           <p className="hint-text" style={{ marginTop: '-0.5rem', marginBottom: '0.75rem' }}>Saved via "Save Settings" further down the page.</p>
           <table className="simple-table">
-            <thead><tr><th>Username</th><th>Role</th><th></th></tr></thead>
+            <thead><tr><th>Username</th><th>Role</th><th>Sign-in</th><th>Second step</th><th></th></tr></thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id}>
                   <td>{u.username}</td>
                   <td>{u.role}</td>
+                  <td>{u.source === 'sso' ? `single sign-on as ${u.oidc_name || u.username}${u.sso_bound ? '' : ' (not signed in yet)'}` : u.sso_bound ? 'password or single sign-on' : 'password'}</td>
+                  <td>{u.totp ? <>on {u.id !== user.id && <button className="btn small" onClick={() => handleSecondStepOff(u)}>Turn off</button>}</> : 'off'}</td>
                   <td>{u.id !== user.id && <button className="btn small danger" onClick={() => handleDeleteUser(u.id)}>Remove</button>}</td>
                 </tr>
               ))}
@@ -268,11 +287,23 @@ export default function Settings() {
               <label>Username
                 <input value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} required />
               </label>
-              <label>Temporary Password (at least 12 characters; they change it at first sign-in)
-                <input minLength={12} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} required />
-              </label>
+              {user.sso_enabled && (
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={newUser.sso} onChange={(e) => setNewUser({ ...newUser, sso: e.target.checked, role: 'member' })} />
+                  Signs in with single sign-on (no password here)
+                </label>
+              )}
+              {newUser.sso ? (
+                <label>User name at the single sign-on provider (bound at their first sign-in)
+                  <input value={newUser.sso_name} placeholder={newUser.username} onChange={(e) => setNewUser({ ...newUser, sso_name: e.target.value })} />
+                </label>
+              ) : (
+                <label>Temporary Password (at least 12 characters; they change it at first sign-in)
+                  <input minLength={12} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} required />
+                </label>
+              )}
               <label>Role
-                <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
+                <select value={newUser.role} disabled={newUser.sso} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
                   <option value="member">Member</option>
                   <option value="admin">Admin</option>
                 </select>

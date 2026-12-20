@@ -102,5 +102,15 @@ Spanish/French).
 
   <Config Name="Username" Target="AUTH_USERNAME" Default="aon0829" Mode="" Description="Name of the first account on a new install. Claim it with the setup code shown in the container log (Docker > Card-Hub > Logs). Ignored once accounts exist." Type="Variable" Display="always" Required="false" Mask="false">aon0829</Config>
 
+  <Config Name="Single sign-on issuer" Target="OIDC_ISSUER" Default="" Mode="" Description="Optional single sign-on (OpenID Connect), off while empty. Provider address, for example https://authelia.aonserver.com. Also set the client ID, client secret and redirect URL. See the README." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="Single sign-on client ID" Target="OIDC_CLIENT_ID" Default="" Mode="" Description="Card-Hub's client ID at the single sign-on provider." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="Single sign-on client secret" Target="OIDC_CLIENT_SECRET" Default="" Mode="" Description="Card-Hub's client secret at the single sign-on provider. Enter it yourself." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+
+  <Config Name="Single sign-on redirect URL" Target="OIDC_REDIRECT_URL" Default="" Mode="" Description="The callback address registered at the provider: https://(Card-Hub address)/api/auth/oidc/callback" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="Provider asks for the second factor" Target="OIDC_PROVIDER_2FA" Default="" Mode="" Description="Set to 1 only when Card-Hub's client at the provider requires the provider's second factor (Authelia: authorization_policy two_factor). Then the admin's single sign-on skips Card-Hub's own second step. Empty (off) by default." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
   <Config Name="Trusted Proxies" Target="TRUSTED_PROXIES" Default="" Mode="" Description="Optional. IPs or CIDRs (comma separated) of reverse proxies whose X-Forwarded-For and similar headers Card-Hub believes. Leave empty unless you need real client addresses behind a proxy. To find the proxy's address, sign in once through it and read client= on the sign-in ok line in the container log." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 </Container>
