@@ -76,5 +76,7 @@ Spanish/French).
 
   <Config Name="App Data" Target="/data" Default="/mnt/user/appdata/card-hub" Mode="rw" Description="SQLite database and card images." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/card-hub</Config>
 
-  <Config Name="Session Secret" Target="SESSION_SECRET" Default="" Mode="" Description="Random string used to sign login sessions - Optional. Leave empty and Card-Hub makes a private one and keeps it in /data. Set your own (16+ characters) if you prefer." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Username" Target="AUTH_USERNAME" Default="aon0829" Mode="" Description="Name of the first account on a new install. Claim it with the setup code shown in the container log (Docker > Card-Hub > Logs). Ignored once accounts exist." Type="Variable" Display="always" Required="false" Mask="false">aon0829</Config>
+
+  <Config Name="Trusted Proxies" Target="TRUSTED_PROXIES" Default="" Mode="" Description="Optional. IPs or CIDRs (comma separated) of reverse proxies whose X-Forwarded-For and similar headers Card-Hub believes. Leave empty unless you need real client addresses behind a proxy; for cloudflared on this host use the Docker bridge gateway (usually 172.17.0.1)." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 </Container>

@@ -5,6 +5,7 @@ const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const { db, IMAGES_DIR } = require('../db');
+const { baseUrl: signinBaseUrl } = require('../signin');
 
 const router = express.Router();
 
@@ -210,7 +211,7 @@ router.get('/labels', async (req, res) => {
     cards = getFilteredCards(req.query, req.session.userId);
   }
 
-  const baseUrl = `${req.protocol}://${req.get('host')}`;
+  const baseUrl = signinBaseUrl(req);
   const doc = new PDFDocument({ margin: 20, size: 'letter' });
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="card-hub-labels.pdf"');

@@ -4,7 +4,11 @@ async function request(path, opts = {}) {
   let res;
   try {
     res = await fetch(`${BASE}${path}`, {
-      headers: opts.body && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+      // X-AoN-Request lets the server tell this app's own requests from a cross-site form in old
+      // browsers that send neither Origin nor Sec-Fetch-Site (AoN Sign-In S-CSRF-2).
+      headers: opts.body && !(opts.body instanceof FormData)
+        ? { 'Content-Type': 'application/json', 'X-AoN-Request': '1' }
+        : { 'X-AoN-Request': '1' },
       ...opts,
     });
   } catch (networkErr) {
@@ -66,6 +70,8 @@ export const api = {
   updateSettings: (data) => request('/settings', { method: 'PUT', body: JSON.stringify(data) }),
   auditLog: () => request('/settings/audit-log'),
 
+  authStatus: () => request('/auth/status'),
+  setup: (data) => request('/auth/setup', { method: 'POST', body: JSON.stringify(data) }),
   login: (username, password) => request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   register: (username, password) => request('/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) }),
   logout: () => request('/auth/logout', { method: 'POST' }),

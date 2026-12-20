@@ -22,6 +22,8 @@ export default function Settings() {
   const [notifyMsg, setNotifyMsg] = useState(null);
   const [apiTokens, setApiTokens] = useState([]);
   const [newTokenLabel, setNewTokenLabel] = useState('');
+  const [newToken, setNewToken] = useState(null); // shown once, right after it is made
+  const [userMsg, setUserMsg] = useState(null);
 
   function load() {
     api.getSettings().then(setSettings);
@@ -105,7 +107,8 @@ export default function Settings() {
 
   async function handleCreateToken(e) {
     e.preventDefault();
-    await api.createApiToken(newTokenLabel || null);
+    const made = await api.createApiToken(newTokenLabel || null);
+    setNewToken(made.token);
     setNewTokenLabel('');
     api.listApiTokens().then(setApiTokens);
   }
@@ -145,13 +148,20 @@ export default function Settings() {
       setPwMsg({ ok: true, text: 'Password changed.' });
       setPwForm({ currentPassword: '', newPassword: '' });
     } catch (err) {
-      setPwMsg({ ok: false, text: 'Could not change password (check current password).' });
+      setPwMsg({ ok: false, text: err.status === 400 ? 'Use at least 12 characters for the new password.' : 'Could not change password (check current password).' });
     }
   }
 
   async function handleAddUser(e) {
     e.preventDefault();
-    await api.createUser(newUser);
+    setUserMsg(null);
+    try {
+      await api.createUser(newUser);
+    } catch (err) {
+      const m = /"error":"([^"]+)"/.exec(err.message || '');
+      setUserMsg(m ? m[1] : 'Could not add the user.');
+      return;
+    }
     setNewUser({ username: '', password: '', role: 'member' });
     load();
   }
@@ -189,8 +199,8 @@ export default function Settings() {
             <label>Current Password
               <input type="password" value={pwForm.currentPassword} onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })} />
             </label>
-            <label>New Password
-              <input type="password" value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} />
+            <label>New Password (at least 12 characters)
+              <input type="password" minLength={12} value={pwForm.newPassword} onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} />
             </label>
           </div>
           {pwMsg && <p className={pwMsg.ok ? 'hint-text' : 'error-text'}>{pwMsg.text}</p>}
@@ -207,12 +217,12 @@ export default function Settings() {
         </p>
         {apiTokens.length > 0 && (
           <table className="simple-table">
-            <thead><tr><th>Label</th><th>Token</th><th>Created</th><th>Last Used</th><th></th></tr></thead>
+            <thead><tr><th>Label</th><th>Ends in</th><th>Created</th><th>Last Used</th><th></th></tr></thead>
             <tbody>
               {apiTokens.map((tok) => (
                 <tr key={tok.id}>
                   <td>{tok.label || '—'}</td>
-                  <td><code>{tok.token}</code></td>
+                  <td><code>…{tok.hint}</code></td>
                   <td>{new Date(tok.created_at).toLocaleDateString()}</td>
                   <td>{tok.last_used_at ? new Date(tok.last_used_at).toLocaleString() : 'Never'}</td>
                   <td><button className="btn small danger" onClick={() => handleDeleteToken(tok.id)}>Revoke</button></td>
@@ -220,6 +230,12 @@ export default function Settings() {
               ))}
             </tbody>
           </table>
+        )}
+        {newToken && (
+          <p className="hint-text" style={{ marginTop: '0.75rem' }}>
+            New token: <code>{newToken}</code><br />
+            Copy it now. Card-Hub keeps only a fingerprint of it and cannot show it again.
+          </p>
         )}
         <form className="cta-row" onSubmit={handleCreateToken} style={{ marginTop: '0.75rem' }}>
           <input placeholder="Label (optional, e.g. 'home dashboard')" value={newTokenLabel} onChange={(e) => setNewTokenLabel(e.target.value)} />
@@ -231,8 +247,8 @@ export default function Settings() {
         <section className="panel">
           <h2>Users</h2>
           <label className="checkbox-label" style={{ marginBottom: '0.75rem' }}>
-            <input type="checkbox" checked={settings.registration_enabled !== false} onChange={(e) => set('registration_enabled', e.target.checked)} />
-            Allow self-registration (anyone can create their own account from the login page)
+            <input type="checkbox" checked={settings.registration_enabled === true} onChange={(e) => set('registration_enabled', e.target.checked)} />
+            Allow self-registration (anyone who can reach the sign-in page can create their own account; off by default)
           </label>
           <p className="hint-text" style={{ marginTop: '-0.5rem', marginBottom: '0.75rem' }}>Saved via "Save Settings" further down the page.</p>
           <table className="simple-table">
@@ -252,8 +268,8 @@ export default function Settings() {
               <label>Username
                 <input value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} required />
               </label>
-              <label>Temporary Password
-                <input value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} required />
+              <label>Temporary Password (at least 12 characters; they change it at first sign-in)
+                <input minLength={12} value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} required />
               </label>
               <label>Role
                 <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}>
@@ -262,6 +278,7 @@ export default function Settings() {
                 </select>
               </label>
             </div>
+            {userMsg && <p className="error-text">{userMsg}</p>}
             <button className="btn primary" type="submit">Add User</button>
           </form>
         </section>

@@ -1,47 +1,30 @@
 const express = require('express');
-const session = require('express-session');
 const cors = require('cors');
 const path = require('path');
-const fs = require('fs');
-const crypto = require('crypto');
-const { IMAGES_DIR, DATA_DIR } = require('./db');
-const { requireAuth, sameOriginOnly } = require('./middleware/auth');
+const { IMAGES_DIR } = require('./db');
+const { requireAuth } = require('./middleware/auth');
+const signin = require('./signin');
 const { startScheduler } = require('./lib/snapshotJob');
 const { startScheduler: startBackupScheduler } = require('./lib/backupJob');
 const { startScheduler: startNotifyScheduler } = require('./lib/notifyJob');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-// The session secret signs login cookies, so it must never be a known string. Use SESSION_SECRET when it is
-// a real value; otherwise make a random one once and keep it in the data folder so logins survive restarts.
-const KNOWN_BAD_SECRETS = new Set(['', 'card-hub-dev-secret-change-me', 'change-this-to-a-random-string']);
-function loadSessionSecret() {
-  const fromEnv = (process.env.SESSION_SECRET || '').trim();
-  if (!KNOWN_BAD_SECRETS.has(fromEnv) && fromEnv.length >= 16) return fromEnv;
-  const file = path.join(DATA_DIR, 'session-secret');
-  try {
-    const existing = fs.readFileSync(file, 'utf8').trim();
-    if (existing.length >= 32) return existing;
-  } catch { /* first start */ }
-  const fresh = crypto.randomBytes(32).toString('hex');
-  fs.writeFileSync(file, fresh, { mode: 0o600 });
-  console.log('Card-Hub: SESSION_SECRET is missing or a known placeholder; generated a private one in ' + file);
-  return fresh;
-}
-const SESSION_SECRET = loadSessionSecret();
 
-app.set('trust proxy', 1);
+// No "trust proxy": forwarding headers count only from TRUSTED_PROXIES, read by signin.js from the socket
+// (AoN Sign-In S-NET-*). Express's own req.ip / req.protocol are not used for anything that matters.
 // Same-origin by default: the web app is served by this server. Set CORS_ORIGIN (comma separated) to allow other sites.
-const corsOrigins = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
-app.use(cors({ origin: corsOrigins.length ? corsOrigins : false, credentials: true }));
-app.use(sameOriginOnly);
+app.use(cors({ origin: signin.corsOrigins.length ? signin.corsOrigins : false, credentials: true }));
+app.use(signin.writeGuard);
 app.use(express.json({ limit: '5mb' }));
-app.use(session({
-  secret: SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: 'auto', maxAge: 30 * 24 * 60 * 60 * 1000 },
-}));
+app.use(signin.sessionMiddleware);
+
+// Docker health check. While an account waits for its setup code this also re-reads that state, so a
+// reset-password run shows a new code in the log within one health-check interval (S-SETUP-7).
+app.get('/api/health', (req, res) => {
+  signin.ensureSetupCode();
+  res.json({ ok: true });
+});
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/oauth', require('./routes/oauth'));
@@ -87,9 +70,28 @@ app.get('*', (req, res, next) => {
   res.sendFile(path.join(clientDist, 'index.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Card-Hub server listening on port ${PORT}`);
-  startScheduler();
-  startBackupScheduler();
-  startNotifyScheduler();
+// Errors passed on by routes (and by the async sign-in routes). A 4xx error keeps its status and message
+// (bad JSON, a refused upload type); anything else is logged and answered with 500 without details.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = Number(err && (err.status || err.statusCode));
+  if (status >= 400 && status < 500) return res.status(status).json({ error: err.message });
+  console.error('Card-Hub: request failed:', err);
+  res.status(500).json({ error: 'server error' });
+});
+
+async function main() {
+  await signin.clearDefaultPasswords();
+  signin.ensureSetupCode();
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Card-Hub server listening on port ${PORT}`);
+    startScheduler();
+    startBackupScheduler();
+    startNotifyScheduler();
+  });
+}
+
+main().catch((err) => {
+  console.error('Card-Hub: could not start:', err);
+  process.exit(1);
 });

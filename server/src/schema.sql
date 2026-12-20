@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS listings (
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT NOT NULL,                  -- '' = no password yet: claim it with the setup code
   role TEXT NOT NULL DEFAULT 'member',           -- admin | member
   must_change_password INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -192,14 +192,28 @@ CREATE TABLE IF NOT EXISTS share_links (
   expires_at TEXT
 );
 
+-- Personal API tokens (AoN Sign-In S-TOK-1): only the SHA-256 of the token is stored. hint is the
+-- token's last 4 characters, shown in the list so the owner can tell tokens apart.
+-- db.js converts the older table (plain "token" column) to this one at start.
 CREATE TABLE IF NOT EXISTS api_tokens (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  token TEXT NOT NULL UNIQUE,
+  token_hash TEXT NOT NULL UNIQUE,
+  hint TEXT,
   label TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   last_used_at TEXT
 );
+
+-- Browser sessions (AoN Sign-In S-SESS-*): only the SHA-256 of the cookie token is stored.
+-- Times are Unix seconds.
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
 CREATE TABLE IF NOT EXISTS ebay_watches (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

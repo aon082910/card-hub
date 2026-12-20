@@ -18,6 +18,13 @@ export function AuthProvider({ children }) {
     return u;
   }
 
+  // First login, or after reset-password: claim an account with the setup code from the server log.
+  async function setup(data) {
+    const u = await api.setup(data);
+    setUser(u);
+    return u;
+  }
+
   async function register(username, password) {
     const u = await api.register(username, password);
     setUser(u);
@@ -30,7 +37,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, refresh }}>
+    <AuthContext.Provider value={{ user, login, setup, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

@@ -11,4 +11,7 @@ services:
     environment:
       - PORT=8080
       - DATA_DIR=/data
-      - SESSION_SECRET=
+      # First account on a new install; claim it with the setup code from `docker compose logs`.
+      - AUTH_USERNAME=aon0829
+      # Reverse proxies whose X-Forwarded-* headers are believed (IPs or CIDRs). Empty: none.
+      - TRUSTED_PROXIES=

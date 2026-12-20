@@ -1,5 +1,6 @@
 const express = require('express');
 const { db } = require('../db');
+const { baseUrl: signinBaseUrl } = require('../signin');
 const { pushListing, checkListingStatus } = require('../lib/ebaySync');
 
 const router = express.Router();
@@ -69,7 +70,7 @@ router.post('/:id/push-ebay', async (req, res) => {
 
   try {
     const images = db.prepare("SELECT filename FROM card_images WHERE card_id = ? ORDER BY (side = 'front') DESC").all(card.id);
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const baseUrl = signinBaseUrl(req);
     const imageUrls = images.map((i) => `${baseUrl}/images/${i.filename}`);
     const result = await pushListing(card, listing.list_price, imageUrls);
     db.prepare(`

@@ -11,11 +11,39 @@ Self-hosted trading card / sports card collection manager, modeled after
 2. Set the **App Data** path (default `/mnt/user/appdata/card-hub`) -- this
    holds the SQLite database and every scanned card image. Back this up like
    you would any other app's config.
-3. Set a **Session Secret** to a random string of your own (signs login
-   sessions) -- required, especially if you expose this beyond your own LAN.
-4. Start the container and open the WebUI. Sign in with the default admin
-   account (`admin` / `admin`) and change the password immediately from
-   **Settings -> Your Account**.
+3. Leave **Username** at `aon0829` (or pick your own) and **Trusted Proxies**
+   empty unless a reverse proxy sits in front of Card-Hub (see below).
+4. Start the container. Open **Docker -> Card-Hub -> Logs** and find the line
+   `first login setup code XXXX-XXXX-XXXX-XXXX`.
+5. Open the WebUI from your local network. On "Set a password", enter the
+   username, the setup code and a new password (at least 12 characters).
+   The code works once and is never shown in the web page.
+
+No account ships with a password, and self-registration is off until an admin
+turns it on under **Settings -> Users**.
+
+**Forgot a password?** In the Unraid terminal run
+`docker exec Card-Hub node src/cli.js reset-password <username>`, then use the
+new setup code from the container log within a minute.
+
+**Upgrading from 2.2.0 or older:** accounts are kept and move to stronger
+password hashing at their next sign-in. An account still on the old default
+password `admin` is cleared at start and must be claimed with a setup code.
+Everyone signs in once more. The **Session Secret** setting is no longer used.
+
+## Reverse proxy or Cloudflare tunnel
+
+Card-Hub believes forwarding headers (`X-Forwarded-For`, `Cf-Connecting-IP`,
+...) only from the addresses in **Trusted Proxies** (`TRUSTED_PROXIES`, empty by
+default). cloudflared on the Unraid host connects from `127.0.0.1` or
+`172.17.x.x`; with the list empty, such requests never count as local, so the
+setup code cannot be used through the tunnel. To see real client addresses in
+the log, set it to the proxy's own address (for cloudflared on the host, the
+Docker bridge gateway, usually `172.17.0.1`).
+
+The proxy must pass the public host name in the `Host` header (cloudflared does
+by default; do not set an "HTTP Host Header" override). Otherwise every change
+in the browser, sign-in included, fails with 403.
 
 Permissions: set `PUID`/`PGID` (default 99/100) if needed. The container drops root at start
 and chowns the App Data folder to that user on first start.

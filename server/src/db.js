@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
-const bcrypt = require('bcryptjs');
+const { hashToken } = require('../lib/aon-signin/index.js');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
 const IMAGES_DIR = path.join(DATA_DIR, 'images');
@@ -14,8 +14,9 @@ const dbPath = path.join(DATA_DIR, 'cardhub.db');
 // A restore staged via Settings -> Automated Backups writes the chosen backup here rather
 // than swapping the live file while it's open (unsafe with an active WAL). Swap it in now,
 // before anything opens the database - this only takes effect after a container restart.
+// The reset-password command (cli.js) sets CARDHUB_CLI so it never swaps files under a running server.
 const pendingRestorePath = path.join(DATA_DIR, 'restore-pending.db');
-if (fs.existsSync(pendingRestorePath)) {
+if (process.env.CARDHUB_CLI !== '1' && fs.existsSync(pendingRestorePath)) {
   for (const suffix of ['', '-wal', '-shm']) {
     const p = dbPath + suffix;
     if (fs.existsSync(p)) fs.unlinkSync(p);
@@ -66,13 +67,42 @@ addColumnsIfMissing('portfolio_snapshots', { user_id: 'INTEGER REFERENCES users(
 // on cards(user_id) inside schema.sql would fail with "no such column" before this point.
 db.exec('CREATE INDEX IF NOT EXISTS idx_cards_user ON cards(user_id)');
 
-// Seed a default admin account on first run so the app is usable out of the box.
+// API tokens used to be stored as plain text in a "token" column. Store only their SHA-256
+// (AoN Sign-In S-TOK-1). Existing tokens keep working: the API hashes what it is sent and looks that up.
+// Runs once: after the rebuild the table has no "token" column.
+if (db.prepare('PRAGMA table_info(api_tokens)').all().some((c) => c.name === 'token')) {
+  db.transaction(() => {
+    const old = db.prepare('SELECT * FROM api_tokens').all();
+    db.exec(`
+      CREATE TABLE api_tokens_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        token_hash TEXT NOT NULL UNIQUE,
+        hint TEXT,
+        label TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        last_used_at TEXT
+      )`);
+    const ins = db.prepare('INSERT INTO api_tokens_new (id, user_id, token_hash, hint, label, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    for (const t of old) ins.run(t.id, t.user_id, hashToken(t.token), String(t.token).slice(-4), t.label, t.created_at, t.last_used_at);
+    db.exec('DROP TABLE api_tokens');
+    db.exec('ALTER TABLE api_tokens_new RENAME TO api_tokens');
+  })();
+  console.log('Card-Hub: API tokens are now stored hashed (existing tokens keep working)');
+}
+
+// No account ships with a password (AoN Sign-In S-ACCT-1, S-ACCT-2). On a new install the first
+// account is AUTH_USERNAME (default aon0829), an admin with no password yet. The server prints a
+// one-time setup code to its log, and the owner claims the account with it (see signin.js).
 const userCount = db.prepare('SELECT COUNT(*) as n FROM users').get().n;
 if (userCount === 0) {
-  const hash = bcrypt.hashSync('admin', 10);
-  db.prepare('INSERT INTO users (username, password_hash, role, must_change_password) VALUES (?, ?, ?, 1)')
-    .run('admin', hash, 'admin');
-  console.log('Card-Hub: created default admin account (username: admin, password: admin) - please change the password after logging in.');
+  let name = String(process.env.AUTH_USERNAME || '').trim();
+  if (name.length < 3 || name.length > 64) {
+    if (name) console.log('Card-Hub: AUTH_USERNAME must be 3 to 64 characters; using aon0829');
+    name = 'aon0829';
+  }
+  db.prepare("INSERT INTO users (username, password_hash, role, must_change_password) VALUES (?, '', 'admin', 0)").run(name);
+  console.log(`Card-Hub: created the first account "${name}" (admin). Claim it with the setup code shown in this log.`);
 }
 
 // Card-Hub used to be a single shared collection per install. Now every card/deck/set/

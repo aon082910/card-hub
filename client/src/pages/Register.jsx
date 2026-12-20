@@ -38,11 +38,11 @@ export default function Register() {
         <label>Username
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required minLength={3} />
         </label>
-        <label>Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={4} />
+        <label>Password (at least 12 characters)
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} autoComplete="new-password" />
         </label>
         <label>Confirm Password
-          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={4} />
+          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={12} autoComplete="new-password" />
         </label>
         <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Creating account...' : 'Create Account'}</button>
         <p className="hint-text">Already have an account? <Link to="/login">Sign in</Link></p>
