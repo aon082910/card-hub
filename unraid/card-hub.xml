@@ -30,6 +30,13 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.1.0 (2026-12-20)
+Sign-in on AoN Sign-In 2.0.1. Optional second login step with an
+authenticator app and 10 backup codes (shown once); the secret is stored
+encrypted with the key file totp.key in your appdata folder. Back up appdata
+before updating and keep totp.key with the database. Optional single sign-on
+(OpenID Connect, for example Authelia): five new advanced fields, empty by
+default, so it stays off. The admin links it by hand in Settings.
 ### 3.0.2 (2026-12-20)
 Sign-in module updated to AoN Sign-In 1.0.2. Behind a trusted proxy, a
 request that carries forwarding headers but no usable X-Forwarded-For is no
