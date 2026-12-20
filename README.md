@@ -30,7 +30,7 @@ Image: [allornothing/card-hub](https://hub.docker.com/r/allornothing/card-hub) �
 No account ships with a password. On a new install the first account is `AUTH_USERNAME` (`aon0829` unless you set it), an admin with no password yet.
 
 1. Start the container and open its log (Unraid: Docker → Card-Hub → Logs; Compose: `docker compose logs card-hub`). It shows `first login setup code XXXX-XXXX-XXXX-XXXX`.
-2. Open Card-Hub from your local network (not through a tunnel or the internet: setup is refused there). The sign-in page shows "Set a password".
+2. Open Card-Hub from your local network (not through a tunnel or the internet: setup is refused there). On a new install the sign-in page opens on "Set a password"; otherwise use the "Set a password with a setup code" link under the sign-in form.
 3. Enter the username, the setup code and a new password (at least 12 characters) twice.
 
 The code works once. A too-short password or a typo in the repeat keeps the code valid. After 5 wrong codes Card-Hub prints a new one. A restart also prints a new one.
@@ -53,7 +53,7 @@ Self-registration is off by default. An admin can turn it on under Settings → 
 
 Leave `TRUSTED_PROXIES` empty unless a proxy sits in front of Card-Hub and you want the real client address in the log and the rate limit. With it empty, Card-Hub ignores `X-Forwarded-For`, `Cf-Connecting-IP` and similar headers, and any request that carries them counts as not local. That matters because cloudflared on the same host connects from `127.0.0.1` or the Docker bridge (`172.17.x.x`), which would otherwise look like your own network.
 
-If you set it, list only the proxy's own address, for example the Docker bridge gateway `172.17.0.1` for cloudflared on the Unraid host. Card-Hub then reads the client from `X-Forwarded-For` and uses `X-Forwarded-Proto: https` for the cookie's Secure flag.
+If you set it, list only the proxy's own address as Card-Hub sees it. To find it, sign in once through the proxy and read the `client=` address on the `sign-in ok` line in Card-Hub's log. Card-Hub then reads the client from `X-Forwarded-For` and uses `X-Forwarded-Proto: https` for the cookie's Secure flag. Behind Cloudflare Access you can leave it empty: Access already guards the web UI.
 
 The proxy must keep the public `Host` header (cloudflared does by default: do not set an "HTTP Host Header" override), or be listed in `TRUSTED_PROXIES` and send `X-Forwarded-Host`. Otherwise every change made in the browser, sign-in included, fails with 403.
 

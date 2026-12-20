@@ -53,7 +53,9 @@ test('upgrade: an account still on admin/admin is cleared and needs a setup code
   assert.match(s.log, /account "admin" still had the old default password "admin"\. It was cleared/);
   assert.equal(hashOf('admin'), '');
   assert.equal((await s.req('POST', '/api/auth/login', { body: { username: 'admin', password: 'admin' } })).status, 401);
-  assert.equal((await s.req('GET', '/api/auth/status')).json.setup_pending, true);
+  const st = (await s.req('GET', '/api/auth/status')).json;
+  assert.equal(st.setup_pending, true);
+  assert.equal(st.first_run, false, 'other accounts have passwords: the page stays on sign-in');
   assert.doesNotMatch(s.log, /created the first account/, 'existing users are kept, no new account');
   await s.waitForCode();
 });

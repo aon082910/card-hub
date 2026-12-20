@@ -23,6 +23,7 @@ test('a new install has no admin/admin account, only aon0829 waiting for its set
   const st = await s.req('GET', '/api/auth/status');
   assert.equal(st.status, 200);
   assert.equal(st.json.setup_pending, true);
+  assert.equal(st.json.first_run, true);
   assert.equal(st.json.registration_enabled, false);
   assert.equal(JSON.stringify(st.json).includes(code), false, 'the code is never in an HTTP answer');
   assert.match(s.log, /created the first account "aon0829"/);

@@ -29,8 +29,11 @@ function policyError(pw) {
 }
 
 // What the sign-in page needs to know. Never includes the setup code (S-SETUP-3).
+// first_run: no account has a password yet (a new install), so the page opens on the setup form.
+// setup_pending alone (after a reset) only adds a link: other users still see the normal sign-in.
 router.get('/status', (req, res) => {
   res.json({
+    first_run: db.prepare("SELECT COUNT(*) AS n FROM users WHERE password_hash != ''").get().n === 0,
     setup_pending: unclaimedCount() > 0,
     setup_local: clientOf(req).local,
     registration_enabled: getSetting('registration_enabled', false) === true,

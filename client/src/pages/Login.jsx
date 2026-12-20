@@ -21,7 +21,7 @@ export default function Login() {
   useEffect(() => {
     api.authStatus().then((s) => {
       setStatus(s);
-      if (s.setup_pending) setMode('setup');
+      if (s.first_run) setMode('setup');
     }).catch(() => setStatus(null));
   }, []);
 
