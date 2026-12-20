@@ -24,7 +24,13 @@ turns it on under **Settings -> Users**.
 
 **Forgot a password?** In the Unraid terminal run
 `docker exec Card-Hub node src/cli.js reset-password <username>`, then use the
-new setup code from the container log within a minute.
+new setup code from the container log within a minute. It also turns that
+account's second step off and removes its single sign-on link.
+
+**Second step and single sign-on:** each account can turn on a second step with
+an authenticator app under **Settings -> Second Step**. Single sign-on
+(OpenID Connect, for example Authelia) is off until the four advanced
+"Single sign-on" settings are filled in; see the README for the provider side.
 
 **Upgrading from 2.2.0 or older:** accounts are kept and move to stronger
 password hashing at their next sign-in. An account still on the old default

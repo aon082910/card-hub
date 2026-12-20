@@ -67,7 +67,15 @@ async function startServer({ portBase, env = {}, dataDir } = {}) {
     const text = await r.text();
     let json; try { json = JSON.parse(text); } catch { /* not json */ }
     const setCookie = r.headers.get('set-cookie') || '';
-    return { status: r.status, json, text, setCookie, cookie: setCookie.split(';')[0] };
+    // Every Set-Cookie of the answer as name -> "name=value" (an answer may set the session and end a
+    // pending second step at once). cookie: the session cookie if set, else the first cookie.
+    const cookies = {};
+    for (const c of r.headers.getSetCookie()) {
+      const pair = c.split(';')[0];
+      cookies[pair.slice(0, pair.indexOf('='))] = pair;
+    }
+    const outCookie = cookies.cardhub_session || setCookie.split(';')[0];
+    return { status: r.status, json, text, setCookie, cookies, cookie: outCookie, location: r.headers.get('location') || '', headers: r.headers };
   };
 
   for (let i = 0; i < 100; i++) {

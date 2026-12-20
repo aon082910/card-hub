@@ -15,3 +15,9 @@ services:
       - AUTH_USERNAME=aon0829
       # Reverse proxies whose X-Forwarded-* headers are believed (IPs or CIDRs). Empty: none.
       - TRUSTED_PROXIES=
+      # Optional single sign-on (OpenID Connect): off while these are empty. See the README.
+      - OIDC_ISSUER=
+      - OIDC_CLIENT_ID=
+      - OIDC_CLIENT_SECRET=
+      - OIDC_REDIRECT_URL=
+      - OIDC_PROVIDER_2FA=

@@ -1,4 +1,4 @@
-// AoN Sign-In Spec 1.0.2 in Card-Hub: upgrading an existing install, trusted proxies and "local",
+// AoN Sign-In Spec 2.0.1 in Card-Hub (1.0.x rules): upgrading an existing install, trusted proxies and "local",
 // and the reset-password command. Spawns real servers on temp data folders.
 // Run: npm test
 const test = require('node:test');

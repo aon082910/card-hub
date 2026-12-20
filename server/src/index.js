@@ -15,6 +15,7 @@ const PORT = process.env.PORT || 8080;
 // (AoN Sign-In S-NET-*). Express's own req.ip / req.protocol are not used for anything that matters.
 // Same-origin by default: the web app is served by this server. Set CORS_ORIGIN (comma separated) to allow other sites.
 app.use(cors({ origin: signin.corsOrigins.length ? signin.corsOrigins : false, credentials: true }));
+app.use(signin.referrerPolicy);
 app.use(signin.writeGuard);
 app.use(express.json({ limit: '5mb' }));
 app.use(signin.sessionMiddleware);
@@ -26,6 +27,8 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true });
 });
 
+app.use('/api/auth/2fa', require('./routes/twoStep'));
+app.use('/api/auth/oidc', require('./routes/sso'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/oauth', require('./routes/oauth'));
 app.use('/api/public', require('./routes/public'));
@@ -83,6 +86,8 @@ app.use((err, req, res, next) => {
 async function main() {
   await signin.clearDefaultPasswords();
   signin.ensureSetupCode();
+  require('./secondStep').loadKey(); // made at the first start, so a missing or broken key file shows now
+  await require('./sso').warmUp();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Card-Hub server listening on port ${PORT}`);
     startScheduler();

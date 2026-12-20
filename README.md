@@ -22,6 +22,12 @@ Image: [allornothing/card-hub](https://hub.docker.com/r/allornothing/card-hub) �
 | `/data` | `/mnt/user/appdata/card-hub` | Database and card images |
 | `AUTH_USERNAME` | `aon0829` | Name of the first account on a new install. Ignored once accounts exist. |
 | `TRUSTED_PROXIES` | empty | Reverse proxies whose forwarding headers Card-Hub believes (IPs or CIDRs, comma separated). See below. |
+| `CARDHUB_KEY_FILE` | `/data/totp.key` | Key that seals authenticator secrets (second step). Made at the first start. See "Second step". |
+| `OIDC_ISSUER` | empty | Single sign-on provider, for example `https://authelia.aonserver.com`. Single sign-on is off until this, `OIDC_CLIENT_ID` and `OIDC_REDIRECT_URL` are set. |
+| `OIDC_CLIENT_ID` | empty | Card-Hub's client ID at the provider. |
+| `OIDC_CLIENT_SECRET` | empty | Card-Hub's client secret at the provider. Set it yourself; never put it in a template default. |
+| `OIDC_REDIRECT_URL` | empty | Full callback address registered at the provider: `https://<card-hub address>/api/auth/oidc/callback`. |
+| `OIDC_PROVIDER_2FA` | off | Turn on (`1`) only when Card-Hub's client at the provider requires the provider's second factor (Authelia: `authorization_policy: two_factor`). Then the admin's single sign-on skips Card-Hub's own second step. |
 
 `SESSION_SECRET` is no longer used: sessions are random tokens stored hashed in the database. You can remove it.
 
@@ -43,11 +49,30 @@ The code works once. A too-short password or a typo in the repeat keeps the code
 docker exec card-hub node src/cli.js reset-password <username>
 ```
 
-It clears that account's password and signs it out everywhere. Without a username it resets the first admin.
+It clears that account's password and signs it out everywhere. It also turns that account's second step off and removes its single sign-on link, so the setup code is the one way back in. Without a username it resets the first admin. Single sign-on accounts have no password here and are refused.
 
 ## Accounts
 
 Self-registration is off by default. An admin can turn it on under Settings → Users, or add accounts there with a temporary password that the person changes at first sign-in. New passwords need at least 12 characters.
+
+## Second step (authenticator app)
+
+Each account with a password can turn on a second step under Settings → Second Step: scan the QR code with any authenticator app (2FAS, Aegis, Google Authenticator, 1Password, ...), enter its code, and save the 10 backup codes shown once. From then on the sign-in asks for a 6-digit code after the password; a backup code works in its place, once each. Turning it off, or making a new set of backup codes, needs the password and a code. An admin can turn it off for another account (Settings → Users), for example after a lost phone.
+
+The authenticator secrets are sealed (AES-256-GCM) with a key in its own file, `CARDHUB_KEY_FILE` (default `/data/totp.key`, made at the first start, readable only by Card-Hub). It is outside the database, so a copy of the database alone cannot open them, but it sits on the same volume by default: back up the data folder as a whole. If the key file is lost, sign in with a backup code, turn the second step off and on again, or use `reset-password`.
+
+A right password with a wrong code still counts toward the rate limit (10 failed tries per address and username per 15 minutes); only a right code clears it.
+
+## Single sign-on (optional, off by default)
+
+Card-Hub can let people sign in through an OpenID Connect provider such as Authelia. It stays off, with no button, until `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_REDIRECT_URL` are set. Each app is its own client at the provider. For Authelia, add a client under `identity_providers.oidc.clients` with its own `client_id`, a secret you choose, `redirect_uris: [https://<card-hub address>/api/auth/oidc/callback]`, `scopes: [openid, profile, email]`, `token_endpoint_auth_method: client_secret_post` and `authorization_policy: two_factor`; then set the four settings above on Card-Hub. Keep the provider's own address out of Cloudflare Access: Card-Hub reads its discovery document and posts to its token endpoint itself, following no redirects.
+
+Who can sign in that way:
+
+- **Members:** an admin adds the account under Settings → Users with "Signs in with single sign-on" and the person's user name at the provider. It has no password here and is bound to the provider's account at its first single sign-on. Or turn on "Make a member account at a person's first single sign-on": a new member account then gets the provider's user name, unless an account already has that name.
+- **The admin:** single sign-on never matches an admin by name. An admin who signed in with the password links the account by hand under Settings → Second Step: the second step must be on, then the password and a current authenticator code (not a backup code), and one trip to the provider. Removing the link needs the same. After that, "Sign in with single sign-on" still asks for Card-Hub's own code, unless `OIDC_PROVIDER_2FA` is on.
+
+Single sign-on accounts skip Card-Hub's second step: the provider asks for its own.
 
 ## Reverse proxies and Cloudflare tunnels
 

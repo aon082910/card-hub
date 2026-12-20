@@ -1,6 +1,7 @@
-// Card-Hub's use of the AoN Sign-In Spec 1.0.2 (vendored module in ../lib/aon-signin, rules in its SPEC.md).
+// Card-Hub's use of the AoN Sign-In Spec 2.0.1 (vendored module in ../lib/aon-signin, rules in its SPEC.md).
 // Everything about who is signed in lives here: trusted proxies, the first-login setup code, the
 // sign-in rate limit, sessions and the cross-site write check. Rule IDs (S-...) point at the spec.
+// The second step (authenticator app) is in secondStep.js, single sign-on in sso.js.
 
 const signin = require('../lib/aon-signin/index.js');
 const { db } = require('./db');
@@ -30,6 +31,7 @@ const limiter = new Limiter();
 
 // Accounts with no password yet: the first account on a new install, or one cleared by reset-password
 // or by the default-password check below. Read from the database every time, never cached (S-SETUP-7).
+// Single sign-on accounts never count: they have the unusable hash SSO_HASH, never '' (see sso.js).
 function unclaimedCount() {
   return db.prepare("SELECT COUNT(*) AS n FROM users WHERE password_hash = ''").get().n;
 }
@@ -78,32 +80,40 @@ function baseUrl(req) {
 
 const COOKIE = 'cardhub_session';
 
-function readCookie(req) {
+function readCookie(req, name = COOKIE) {
   const header = req.headers.cookie || '';
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
     if (i < 0) continue;
-    if (part.slice(0, i).trim() === COOKIE) return part.slice(i + 1).trim();
+    if (part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
   }
   return '';
+}
+
+// Adds a cookie to the answer (several can be set in one answer: the session plus the end of a pending
+// second step or of a single sign-on binding). maxAge in seconds; 0 deletes the cookie.
+function setCookie(req, res, name, value, maxAge) {
+  res.append('Set-Cookie', sessionCookie(name, value, isHttps(req), maxAge));
 }
 
 const now = () => Math.floor(Date.now() / 1000);
 
 // A new random token at every sign-in (S-SESS-5); only its SHA-256 is stored (S-SESS-3).
-function startSession(req, res, userId) {
+// kind: 'password' (password sign-in or setup claim, with the second step when it is on) or 'sso'.
+// Only a password session may bind single sign-on to the admin account by hand (S-OIDC-8).
+function startSession(req, res, userId, kind = 'password') {
   const token = newToken();
   const t = now();
   db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(t);
-  db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
-    .run(hashToken(token), userId, t, t + SESSION_MAX_AGE);
-  res.setHeader('Set-Cookie', sessionCookie(COOKIE, token, isHttps(req), SESSION_MAX_AGE));
-  req.session = { userId, tokenHash: hashToken(token) };
+  db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at, kind) VALUES (?, ?, ?, ?, ?)')
+    .run(hashToken(token), userId, t, t + SESSION_MAX_AGE, kind);
+  setCookie(req, res, COOKIE, token, SESSION_MAX_AGE);
+  req.session = { userId, tokenHash: hashToken(token), kind };
 }
 
 function endSession(req, res) {
   if (req.session && req.session.tokenHash) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(req.session.tokenHash);
-  res.setHeader('Set-Cookie', sessionCookie(COOKIE, '', isHttps(req), 0));
+  setCookie(req, res, COOKIE, '', 0);
   req.session = { userId: null };
 }
 
@@ -119,8 +129,8 @@ function sessionMiddleware(req, res, next) {
   const token = readCookie(req);
   if (token) {
     const h = hashToken(token);
-    const row = db.prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?').get(h, now());
-    if (row) req.session = { userId: row.user_id, tokenHash: h };
+    const row = db.prepare('SELECT user_id, kind FROM sessions WHERE token_hash = ? AND expires_at > ?').get(h, now());
+    if (row) req.session = { userId: row.user_id, tokenHash: h, kind: row.kind };
   }
   next();
 }
@@ -132,6 +142,14 @@ function writeGuard(req, res, next) {
   if (req.path.startsWith('/api/v1/') || req.path === '/api/v1') return next();
   if (proxies.checkWrite(info(req), corsOrigins)) return next();
   res.status(403).json({ error: 'cross-origin request refused' });
+}
+
+// S-CSRF-6: every page of the web app has forms or scripts that write, so none may send
+// Referrer-Policy: no-referrer (on a plain-HTTP LAN address its writes would send Origin: null and get 403).
+// same-origin keeps the address off other sites and lets the browser send a real Origin.
+function referrerPolicy(req, res, next) {
+  res.setHeader('Referrer-Policy', 'same-origin');
+  next();
 }
 
 // S-LOG-1: sign-in results with time, username, client address and reason. Never passwords or codes.
@@ -153,10 +171,14 @@ module.exports = {
   clientOf,
   isHttps,
   baseUrl,
+  readCookie,
+  setCookie,
+  now,
   startSession,
   endSession,
   endOtherSessions,
   sessionMiddleware,
   writeGuard,
+  referrerPolicy,
   logSignin,
 };
