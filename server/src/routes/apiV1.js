@@ -1,5 +1,6 @@
 const express = require('express');
 const { db } = require('../db');
+const { signin } = require('../signin');
 
 const router = express.Router();
 
@@ -12,7 +13,8 @@ function requireApiToken(req, res, next) {
   const bearer = header.startsWith('Bearer ') ? header.slice(7) : null;
   const token = bearer || req.query.token;
   if (!token) return res.status(401).json({ error: 'API token required (Authorization: Bearer <token>, or ?token=)' });
-  const row = db.prepare('SELECT * FROM api_tokens WHERE token = ?').get(token);
+  // Only the token's SHA-256 is stored (S-TOK-1); old and new tokens are looked up the same way.
+  const row = db.prepare('SELECT id, user_id FROM api_tokens WHERE token_hash = ?').get(signin.hashToken(String(token)));
   if (!row) return res.status(401).json({ error: 'invalid token' });
   db.prepare(`UPDATE api_tokens SET last_used_at = datetime('now') WHERE id = ?`).run(row.id);
   req.apiUserId = row.user_id;

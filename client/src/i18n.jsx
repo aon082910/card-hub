@@ -47,7 +47,13 @@ const DICTIONARY = {
 
     login_title: 'Card-Hub', login_subtitle: 'Sign in to your collection.', login_username: 'Username', login_password: 'Password',
     login_signing_in: 'Signing in...', login_sign_in: 'Sign In', login_error: 'Invalid username or password.', login_network_error: 'Cannot reach server.', login_server_error: 'Server error — please try again later.',
-    login_first_time: 'First time? Default login is', login_change_after: '— change it from Settings after signing in.',
+    login_setup_link: 'First sign-in or password reset? Set a password with a setup code',
+    login_setup_title: 'Set a password', login_setup_intro: 'The setup code is in the Card-Hub log (Unraid: Docker > Card-Hub > Logs). It works once.',
+    login_setup_code: 'Setup code', login_setup_password: 'New password (at least 12 characters)', login_setup_repeat: 'Repeat the new password',
+    login_setup_submit: 'Set password and sign in', login_setup_saving: 'Saving...', login_setup_back: 'Back to sign-in',
+    login_setup_not_local: 'Open this page from your local network to use a setup code.',
+    login_setup_mismatch: 'The two passwords do not match.', login_setup_wrong: 'Wrong username or setup code.',
+    login_setup_short: 'Use at least 12 characters.', login_too_many: 'Too many failed tries. Try again in 15 minutes.',
 
     col_card: 'Card', col_price: 'Price', col_fees: 'Fees', col_shipping: 'Shipping', col_platform: 'Platform',
     col_date: 'Date', col_direction: 'Direction', col_counterparty: 'Counterparty', col_est_value: 'Est. Value',
@@ -168,7 +174,13 @@ const DICTIONARY = {
 
     login_title: 'Card-Hub', login_subtitle: 'Inicia sesión en tu colección.', login_username: 'Usuario', login_password: 'Contraseña',
     login_signing_in: 'Iniciando sesión...', login_sign_in: 'Iniciar Sesión', login_error: 'Usuario o contraseña incorrectos.', login_network_error: 'No se puede conectar al servidor.', login_server_error: 'Error del servidor — inténtalo de nuevo más tarde.',
-    login_first_time: '¿Primera vez? El inicio de sesión predeterminado es', login_change_after: '— cámbialo desde Ajustes después de iniciar sesión.',
+    login_setup_link: '¿Primer inicio de sesión o contraseña restablecida? Crea una contraseña con un código de configuración',
+    login_setup_title: 'Crear contraseña', login_setup_intro: 'El código de configuración está en el registro de Card-Hub (Unraid: Docker > Card-Hub > Logs). Sirve una sola vez.',
+    login_setup_code: 'Código de configuración', login_setup_password: 'Nueva contraseña (al menos 12 caracteres)', login_setup_repeat: 'Repite la nueva contraseña',
+    login_setup_submit: 'Guardar contraseña e iniciar sesión', login_setup_saving: 'Guardando...', login_setup_back: 'Volver a iniciar sesión',
+    login_setup_not_local: 'Abre esta página desde tu red local para usar un código de configuración.',
+    login_setup_mismatch: 'Las dos contraseñas no coinciden.', login_setup_wrong: 'Usuario o código de configuración incorrectos.',
+    login_setup_short: 'Usa al menos 12 caracteres.', login_too_many: 'Demasiados intentos fallidos. Inténtalo de nuevo en 15 minutos.',
 
     col_card: 'Carta', col_price: 'Precio', col_fees: 'Comisiones', col_shipping: 'Envío', col_platform: 'Plataforma',
     col_date: 'Fecha', col_direction: 'Dirección', col_counterparty: 'Contraparte', col_est_value: 'Valor Est.',
@@ -289,7 +301,13 @@ const DICTIONARY = {
 
     login_title: 'Card-Hub', login_subtitle: 'Connectez-vous à votre collection.', login_username: "Nom d'utilisateur", login_password: 'Mot de passe',
     login_signing_in: 'Connexion...', login_sign_in: 'Se Connecter', login_error: "Nom d'utilisateur ou mot de passe invalide.", login_network_error: 'Impossible de joindre le serveur.', login_server_error: 'Erreur serveur — veuillez réessayer plus tard.',
-    login_first_time: 'Première fois ? La connexion par défaut est', login_change_after: '— changez-la depuis Paramètres après vous être connecté.',
+    login_setup_link: 'Première connexion ou mot de passe réinitialisé ? Définissez un mot de passe avec un code de configuration',
+    login_setup_title: 'Définir un mot de passe', login_setup_intro: 'Le code de configuration est dans le journal de Card-Hub (Unraid : Docker > Card-Hub > Logs). Il ne sert qu’une fois.',
+    login_setup_code: 'Code de configuration', login_setup_password: 'Nouveau mot de passe (au moins 12 caractères)', login_setup_repeat: 'Répétez le nouveau mot de passe',
+    login_setup_submit: 'Enregistrer et se connecter', login_setup_saving: 'Enregistrement...', login_setup_back: 'Retour à la connexion',
+    login_setup_not_local: 'Ouvrez cette page depuis votre réseau local pour utiliser un code de configuration.',
+    login_setup_mismatch: 'Les deux mots de passe ne correspondent pas.', login_setup_wrong: "Nom d'utilisateur ou code de configuration incorrect.",
+    login_setup_short: 'Utilisez au moins 12 caractères.', login_too_many: 'Trop de tentatives échouées. Réessayez dans 15 minutes.',
 
     col_card: 'Carte', col_price: 'Prix', col_fees: 'Frais', col_shipping: 'Livraison', col_platform: 'Plateforme',
     col_date: 'Date', col_direction: 'Direction', col_counterparty: 'Contrepartie', col_est_value: 'Val. Est.',

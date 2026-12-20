@@ -34,7 +34,7 @@ export default function ChangePassword() {
       <form className="login-card" onSubmit={handleSubmit}>
         <h1>Change password</h1>
         <p className="hint-text">
-          Signed in as <strong>{user.username}</strong>. Choose a new password (at least 8 characters) before you continue.
+          Signed in as <strong>{user.username}</strong>. Choose a new password (at least 12 characters) before you continue.
         </p>
         {error && <p className="error-text">{error}</p>}
         <label>Current password
