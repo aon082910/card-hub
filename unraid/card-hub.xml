@@ -30,6 +30,20 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.0.0 (2026-12-20)
+New sign-in (AoN Sign-In 1.0.1). Back up your appdata folder before you update:
+passwords move to a new format at each sign-in, so 2.2.0 cannot read them again.
+There is no admin/admin account any more. A new install creates the account set
+by AUTH_USERNAME (default aon0829) with no password; the container log prints a
+setup code, and you choose the password on the sign-in page from your local
+network. An existing account whose password is still "admin" is cleared and set
+up the same way; other accounts keep their passwords. Everyone signs in once
+more after the update. Self-registration is now off until an admin turns it on
+in Settings. New passwords need at least 12 characters. A forgotten password is
+reset with: docker exec Card-Hub node src/cli.js reset-password USERNAME
+SESSION_SECRET is no longer used. New optional setting TRUSTED_PROXIES (leave
+it empty behind Cloudflare Access). Existing API keys keep working; new keys are
+shown only once. Needs Node 22 (in the image).
 ### 2.2.0 (2026-12-19)
 The container no longer runs the app as root. It starts as root only to give
 /data to the PUID/PGID user (default 99:100, the Unraid default), then runs
@@ -61,7 +75,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-12-19</Date>
+  <Date>2026-12-20</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 
