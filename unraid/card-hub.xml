@@ -30,6 +30,14 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.0 (2026-12-21)
+Sign-in module updated to AoN Sign-In 2.1.0. The second step and single
+sign-on keep working with your existing data (same key file totp.key, same
+stored format). New: 50 failed sign-ins from one address in 15 minutes block
+that address for every username. If a Cloudflare tunnel or proxy is in front of
+Card-Hub, set TRUSTED_PROXIES to its address, or one visitor's failed tries
+can block everyone for 15 minutes. Also new: a restyled web UI (search header,
+card grid with filters, product-style card page). Back up appdata before updating.
 ### 3.1.0 (2026-12-20)
 Sign-in on AoN Sign-In 2.0.1. Optional second login step with an
 authenticator app and 10 backup codes (shown once); the secret is stored
