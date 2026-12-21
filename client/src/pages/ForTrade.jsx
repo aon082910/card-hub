@@ -33,24 +33,26 @@ export default function ForTrade() {
       )}
       <p className="hint-text">{t('for_trade_hint')}</p>
 
-      <table className="data-table">
-        <thead>
-          <tr><th>{t('collection_col_player')}</th><th>{t('collection_col_set')}</th><th>{t('collection_col_year')}</th><th>{t('card_number_col')}</th><th>{t('collection_col_qty')}</th><th>{t('col_est_value')}</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((c) => (
-            <tr key={c.id}>
-              <td><Link to={`/collection/${c.id}`}>{c.player_or_character || '(unnamed)'}</Link></td>
-              <td>{c.set_name || c.team_or_set}</td>
-              <td>{c.year}</td>
-              <td>{c.card_number}</td>
-              <td>{c.quantity}</td>
-              <td>{c.current_value != null ? `$${Number(c.current_value).toFixed(2)}` : ''}</td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>{t('for_trade_none')}</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr><th>{t('collection_col_player')}</th><th>{t('collection_col_set')}</th><th>{t('collection_col_year')}</th><th>{t('card_number_col')}</th><th>{t('collection_col_qty')}</th><th>{t('col_est_value')}</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => (
+              <tr key={c.id}>
+                <td><Link to={`/collection/${c.id}`}>{c.player_or_character || '(unnamed)'}</Link></td>
+                <td>{c.set_name || c.team_or_set}</td>
+                <td>{c.year}</td>
+                <td>{c.card_number}</td>
+                <td>{c.quantity}</td>
+                <td>{c.current_value != null ? `$${Number(c.current_value).toFixed(2)}` : ''}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>{t('for_trade_none')}</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

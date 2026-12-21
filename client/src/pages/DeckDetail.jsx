@@ -78,22 +78,24 @@ export default function DeckDetail() {
         </form>
       </section>
 
-      <table className="data-table">
-        <thead><tr><th>{t('collection_col_player')}</th><th>{t('collection_col_set')}</th><th>{t('collection_col_year')}</th><th>{t('decks_qty_in_deck')}</th><th>{t('collection_col_value')}</th><th></th></tr></thead>
-        <tbody>
-          {deck.cards.map((c) => (
-            <tr key={c.deck_card_id}>
-              <td><Link to={`/collection/${c.id}`}>{c.player_or_character || c.set_name}</Link></td>
-              <td>{c.set_name}</td>
-              <td>{c.year}</td>
-              <td>{c.deck_quantity}</td>
-              <td>{c.current_value != null ? `$${Number(c.current_value).toFixed(2)}` : ''}</td>
-              <td><button className="btn small danger" onClick={() => handleRemove(c.deck_card_id)}>{t('btn_remove')}</button></td>
-            </tr>
-          ))}
-          {deck.cards.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>{t('decks_none_in_deck')}</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead><tr><th>{t('collection_col_player')}</th><th>{t('collection_col_set')}</th><th>{t('collection_col_year')}</th><th>{t('decks_qty_in_deck')}</th><th>{t('collection_col_value')}</th><th></th></tr></thead>
+          <tbody>
+            {deck.cards.map((c) => (
+              <tr key={c.deck_card_id}>
+                <td><Link to={`/collection/${c.id}`}>{c.player_or_character || c.set_name}</Link></td>
+                <td>{c.set_name}</td>
+                <td>{c.year}</td>
+                <td>{c.deck_quantity}</td>
+                <td>{c.current_value != null ? `$${Number(c.current_value).toFixed(2)}` : ''}</td>
+                <td><button className="btn small danger" onClick={() => handleRemove(c.deck_card_id)}>{t('btn_remove')}</button></td>
+              </tr>
+            ))}
+            {deck.cards.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>{t('decks_none_in_deck')}</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

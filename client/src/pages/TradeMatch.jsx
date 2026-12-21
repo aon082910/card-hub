@@ -53,21 +53,23 @@ export default function TradeMatch() {
           <p className="hint-text">{directionLabel}</p>
           {result.matches.length === 0 && <p>{t('trade_match_none')}</p>}
           {result.matches.length > 0 && (
-            <table className="simple-table">
-              <thead>
-                <tr><th>{t('collection_col_player')}</th><th>{t('collection_col_set')}</th><th>{t('card_number_col')}</th><th></th></tr>
-              </thead>
-              <tbody>
-                {result.matches.map(({ card }) => (
-                  <tr key={card.id}>
-                    <td><Link to={`/collection/${card.id}`}>{card.player_or_character || '(unnamed)'}</Link></td>
-                    <td>{card.set_name || card.team_or_set}</td>
-                    <td>{card.card_number}</td>
-                    <td>{card.current_value != null ? `$${Number(card.current_value).toFixed(2)}` : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="simple-table">
+                <thead>
+                  <tr><th>{t('collection_col_player')}</th><th>{t('collection_col_set')}</th><th>{t('card_number_col')}</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {result.matches.map(({ card }) => (
+                    <tr key={card.id}>
+                      <td><Link to={`/collection/${card.id}`}>{card.player_or_character || '(unnamed)'}</Link></td>
+                      <td>{card.set_name || card.team_or_set}</td>
+                      <td>{card.card_number}</td>
+                      <td>{card.current_value != null ? `$${Number(card.current_value).toFixed(2)}` : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       )}

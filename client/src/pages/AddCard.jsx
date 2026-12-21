@@ -92,9 +92,9 @@ export default function AddCard() {
         <h2>Look Up a Card (optional)</h2>
         <p className="hint-text">Search a live card database to autofill the form and pull in the official image. Works for Pokemon (via TCGdex), Yu-Gi-Oh (via YGOPRODeck), and Magic: The Gathering (via Scryfall).</p>
         <div className="cta-row">
-          <button className="btn" onClick={() => setShowLookup(showLookup === 'pokemon' ? null : 'pokemon')}>🔍 Pokemon</button>
-          <button className="btn" onClick={() => setShowLookup(showLookup === 'yugioh' ? null : 'yugioh')}>🔍 Yu-Gi-Oh</button>
-          <button className="btn" onClick={() => setShowLookup(showLookup === 'magic' ? null : 'magic')}>🔍 Magic: The Gathering</button>
+          <button className="btn" onClick={() => setShowLookup(showLookup === 'pokemon' ? null : 'pokemon')}>Look Up Pokemon</button>
+          <button className="btn" onClick={() => setShowLookup(showLookup === 'yugioh' ? null : 'yugioh')}>Look Up Yu-Gi-Oh</button>
+          <button className="btn" onClick={() => setShowLookup(showLookup === 'magic' ? null : 'magic')}>Look Up Magic: The Gathering</button>
         </div>
         {showLookup && <CardLookup game={showLookup} onPick={handlePick} />}
         {pendingImage && <p className="hint-text">Image selected — it will attach once you create the card.</p>}
@@ -102,7 +102,7 @@ export default function AddCard() {
 
       {dupes && (
         <section className="panel dupe-panel">
-          <h2>⚠️ Card Already Exists</h2>
+          <h2>Card Already Exists</h2>
           <p className="hint-text">This card may already be in your collection. Choose how to proceed:</p>
 
           <div className="dupe-options">
@@ -144,7 +144,7 @@ export default function AddCard() {
           <div className="dupe-divider" />
 
           <div className="dupe-action-row dupe-final-row">
-            <button className="btn" onClick={handleCreateClone}>⧉ Create Clone Anyway</button>
+            <button className="btn" onClick={handleCreateClone}>Create Clone Anyway</button>
             <button className="btn danger" onClick={handleCancelDupes}>Cancel</button>
           </div>
         </section>

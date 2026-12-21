@@ -69,7 +69,8 @@ router.get('/', (req, res) => {
   const allowedSort = new Set(['updated_at', 'created_at', 'current_value', 'cost_basis', 'year', 'player_or_character']);
   const sortCol = allowedSort.has(sort) ? sort : 'updated_at';
   const sortDir = dir === 'asc' ? 'ASC' : 'DESC';
-  const sql = `SELECT * FROM cards WHERE ${where.join(' AND ')} ORDER BY ${sortCol} ${sortDir} LIMIT @limit OFFSET @offset`;
+  const image = `(SELECT filename FROM card_images i WHERE i.card_id = cards.id ORDER BY (i.side = 'front') DESC, i.id LIMIT 1) AS image`;
+  const sql = `SELECT *, ${image} FROM cards WHERE ${where.join(' AND ')} ORDER BY ${sortCol} ${sortDir} LIMIT @limit OFFSET @offset`;
   params.limit = Number(limit);
   params.offset = Number(offset);
   const rows = db.prepare(sql).all(params);

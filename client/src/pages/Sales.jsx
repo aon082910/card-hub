@@ -70,26 +70,28 @@ export default function Sales() {
         </form>
       </section>
 
-      <table className="data-table">
-        <thead>
-          <tr><th>{t('col_card')}</th><th>{t('collection_col_qty')}</th><th>{t('col_price')}</th><th>{t('col_fees')}</th><th>{t('col_shipping')}</th><th>{t('col_platform')}</th><th>{t('col_date')}</th><th></th></tr>
-        </thead>
-        <tbody>
-          {sales.map((s) => (
-            <tr key={s.id}>
-              <td>{s.player_or_character || s.set_name}</td>
-              <td>{s.quantity_sold}</td>
-              <td>${Number(s.sale_price).toFixed(2)}</td>
-              <td>${Number(s.fees).toFixed(2)}</td>
-              <td>${Number(s.shipping_cost).toFixed(2)}</td>
-              <td>{s.platform}</td>
-              <td>{s.sale_date}</td>
-              <td><button className="btn small danger" onClick={() => handleDelete(s.id)}>{t('btn_delete')}</button></td>
-            </tr>
-          ))}
-          {sales.length === 0 && <tr><td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>{t('sales_none')}</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr><th>{t('col_card')}</th><th>{t('collection_col_qty')}</th><th>{t('col_price')}</th><th>{t('col_fees')}</th><th>{t('col_shipping')}</th><th>{t('col_platform')}</th><th>{t('col_date')}</th><th></th></tr>
+          </thead>
+          <tbody>
+            {sales.map((s) => (
+              <tr key={s.id}>
+                <td>{s.player_or_character || s.set_name}</td>
+                <td>{s.quantity_sold}</td>
+                <td>${Number(s.sale_price).toFixed(2)}</td>
+                <td>${Number(s.fees).toFixed(2)}</td>
+                <td>${Number(s.shipping_cost).toFixed(2)}</td>
+                <td>{s.platform}</td>
+                <td>{s.sale_date}</td>
+                <td><button className="btn small danger" onClick={() => handleDelete(s.id)}>{t('btn_delete')}</button></td>
+              </tr>
+            ))}
+            {sales.length === 0 && <tr><td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>{t('sales_none')}</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

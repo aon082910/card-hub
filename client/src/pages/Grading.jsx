@@ -91,32 +91,34 @@ export default function Grading() {
         </form>
       </section>
 
-      <table className="data-table">
-        <thead>
-          <tr><th>{t('col_card')}</th><th>{t('col_company')}</th><th>{t('grading_cost')}</th><th>{t('col_tracking')}</th><th>{t('field_status')}</th><th>{t('field_grade')}</th><th></th></tr>
-        </thead>
-        <tbody>
-          {submissions.map((s) => (
-            <tr key={s.id}>
-              <td>{s.player_or_character || s.set_name}</td>
-              <td>{s.company}</td>
-              <td>{s.cost != null ? `$${Number(s.cost).toFixed(2)}` : ''}</td>
-              <td>{s.tracking_number}</td>
-              <td>
-                <select value={s.status} onChange={(e) => updateStatus(s, e.target.value)}>
-                  <option value="submitted">{t('grading_status_submitted')}</option>
-                  <option value="in_progress">{t('grading_status_in_progress')}</option>
-                  <option value="returned">{t('grading_status_returned')}</option>
-                  <option value="cancelled">{t('grading_status_cancelled')}</option>
-                </select>
-              </td>
-              <td>{s.resulting_grade}</td>
-              <td><button className="btn small danger" onClick={() => handleDelete(s.id)}>{t('btn_delete')}</button></td>
-            </tr>
-          ))}
-          {submissions.length === 0 && <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem' }}>{t('grading_none')}</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr><th>{t('col_card')}</th><th>{t('col_company')}</th><th>{t('grading_cost')}</th><th>{t('col_tracking')}</th><th>{t('field_status')}</th><th>{t('field_grade')}</th><th></th></tr>
+          </thead>
+          <tbody>
+            {submissions.map((s) => (
+              <tr key={s.id}>
+                <td>{s.player_or_character || s.set_name}</td>
+                <td>{s.company}</td>
+                <td>{s.cost != null ? `$${Number(s.cost).toFixed(2)}` : ''}</td>
+                <td>{s.tracking_number}</td>
+                <td>
+                  <select value={s.status} onChange={(e) => updateStatus(s, e.target.value)}>
+                    <option value="submitted">{t('grading_status_submitted')}</option>
+                    <option value="in_progress">{t('grading_status_in_progress')}</option>
+                    <option value="returned">{t('grading_status_returned')}</option>
+                    <option value="cancelled">{t('grading_status_cancelled')}</option>
+                  </select>
+                </td>
+                <td>{s.resulting_grade}</td>
+                <td><button className="btn small danger" onClick={() => handleDelete(s.id)}>{t('btn_delete')}</button></td>
+              </tr>
+            ))}
+            {submissions.length === 0 && <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem' }}>{t('grading_none')}</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

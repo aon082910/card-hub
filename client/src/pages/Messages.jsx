@@ -76,7 +76,7 @@ export default function Messages() {
           {thread.map((m) => {
             const tr = m.trade_request_id ? tradeById.get(m.trade_request_id) : null;
             return (
-              <div key={m.id} className="panel" style={{ marginBottom: 0, padding: '0.5rem 0.75rem' }}>
+              <div key={m.id} className={`message ${m.sender_id === Number(userId) ? '' : 'mine'}`}>
                 <p style={{ margin: 0 }}>{m.body}</p>
                 <p className="hint-text" style={{ margin: '0.2rem 0 0' }}>{new Date(m.created_at).toLocaleString()}</p>
                 {tr && (
