@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 8080;
 
 // No "trust proxy": forwarding headers count only from TRUSTED_PROXIES, read by signin.js from the socket
 // (AoN Sign-In S-NET-*). Express's own req.ip / req.protocol are not used for anything that matters.
-// Same-origin by default: the web app is served by this server. Set CORS_ORIGIN (comma separated) to allow other sites.
+// Same-origin by default: the web app is served by this server. Set CORS_ORIGINS (comma separated; the old name CORS_ORIGIN is still read) to allow other sites.
 app.use(cors({ origin: signin.corsOrigins.length ? signin.corsOrigins : false, credentials: true }));
 app.use(signin.referrerPolicy);
 app.use(signin.writeGuard);

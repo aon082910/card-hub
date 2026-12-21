@@ -43,10 +43,12 @@ Card-Hub believes forwarding headers (`X-Forwarded-For`, `Cf-Connecting-IP`,
 ...) only from the addresses in **Trusted Proxies** (`TRUSTED_PROXIES`, empty by
 default). cloudflared on the Unraid host connects from `127.0.0.1` or
 `172.17.x.x`; with the list empty, such requests never count as local, so the
-setup code cannot be used through the tunnel. To see real client addresses in
-the log, set it to the proxy's own address: sign in once through the proxy and
+setup code cannot be used through the tunnel. **Set it when the tunnel or a
+proxy is in front of Card-Hub:** since AoN Sign-In 2.1.0 (S-RATE-4), 50 failed
+sign-ins from one address in 15 minutes block that address for every user, and
+without the setting every visitor has the proxy's address. Set it to the proxy's
+own address: sign in once through the proxy and
 copy the `client=` address from the `sign-in ok` line in the container log.
-Behind Cloudflare Access you can leave it empty.
 
 The proxy must pass the public host name in the `Host` header (cloudflared does
 by default; do not set an "HTTP Host Header" override). Otherwise every change

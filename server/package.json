@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node src/index.js",
-    "test": "node --test test/*.test.js lib/aon-signin/signin.test.js"
+    "test": "node --test test/*.test.js lib/aon-signin/signin.test.js lib/aon-signin/sso.test.js"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

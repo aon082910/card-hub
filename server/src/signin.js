@@ -1,4 +1,4 @@
-// Card-Hub's use of the AoN Sign-In Spec 2.0.1 (vendored module in ../lib/aon-signin, rules in its SPEC.md).
+// Card-Hub's use of the AoN Sign-In Spec 2.1.0 (vendored module in ../lib/aon-signin, rules in its SPEC.md).
 // Everything about who is signed in lives here: trusted proxies, the first-login setup code, the
 // sign-in rate limit, sessions and the cross-site write check. Rule IDs (S-...) point at the spec.
 // The second step (authenticator app) is in secondStep.js, single sign-on in sso.js.
@@ -16,9 +16,9 @@ const parsed = Proxies.parse(process.env.TRUSTED_PROXIES);
 const proxies = parsed.proxies;
 if (parsed.bad.length) console.log(`Card-Hub: TRUSTED_PROXIES entries ignored (not an IP or CIDR): ${parsed.bad.join(', ')}`);
 
-// Extra full origins allowed to write with the session cookie (CORS_ORIGINS in the spec; Card-Hub
-// already used CORS_ORIGIN for its CORS list, so both names work).
-const corsOrigins = String(process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || '')
+// Extra full origins allowed to write with the session cookie (CORS_ORIGINS, S-CSRF-8). Card-Hub's
+// old name CORS_ORIGIN is still read, but only when CORS_ORIGINS is empty.
+const corsOrigins = ([process.env.CORS_ORIGINS, process.env.CORS_ORIGIN].map((v) => String(v || '').trim()).find(Boolean) || '')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 // S-SETUP-2..9: one code per run, printed only to the log. No method returns it (S-SETUP-8).

@@ -1,12 +1,11 @@
-// The second step with an authenticator app (AoN Sign-In 2.0.1, section 12, S-2FA-*): the secret at rest,
+// The second step with an authenticator app (AoN Sign-In 2.1.0, section 12, S-2FA-*): the secret at rest,
 // the code check with its replay guard, backup codes and the pending second step after a right password.
 // Optional per account: it is on when users.totp_secret is set. Single sign-on accounts never use it.
 
-const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
 const { db, DATA_DIR } = require('./db');
 const { signin, logSignin, setCookie, readCookie, limiter, limitKey, clientOf } = require('./signin');
+
+const { Sealer, keyPath } = require('../lib/aon-signin/seal.js');
 
 const { SecondStep, totpVerify, useBackupCode } = signin;
 
@@ -16,62 +15,43 @@ const STEP_COOKIE = 'cardhub_2fa';
 const steps = new SecondStep();
 
 // ---- Secret at rest (S-2FA-2) --------------------------------------------------------------------------
-// AES-256-GCM with a random 12-byte nonce per secret and the account id as associated data, so a sealed
-// secret copied to another account does not open. The 32-byte key lives in its own file, outside the
+// AES-256-GCM with a random 12-byte nonce per secret and `user:<id>` as associated data, so a sealed
+// secret copied to another account does not open (the shared module's seal.js, S-2FA-9; the stored text is
+// the one earlier releases wrote). The 32-byte key lives in its own file, outside the
 // database (CARDHUB_KEY_FILE, default <data folder>/totp.key, owner-only), made at the first start. A database
 // backup alone cannot open the secrets. If the key file is lost, sign in with a backup code and set the
 // authenticator up again, or use reset-password.
 
-const KEY_FILE = process.env.CARDHUB_KEY_FILE || path.join(DATA_DIR, 'totp.key');
-let key = null;
+const KEY_FILE = keyPath(process.env.CARDHUB_KEY_FILE, DATA_DIR, 'totp.key');
+let sealer = null;
 
+/**
+ * The sealer, from the key file. The server calls it at start (it makes the file there, S-2FA-9); a command
+ * such as reset-password never needs it, so root never leaves a key file the server cannot read.
+ */
 function loadKey() {
-  if (key) return key;
-  try {
-    key = fs.readFileSync(KEY_FILE);
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-    const fresh = crypto.randomBytes(32);
-    fs.mkdirSync(path.dirname(KEY_FILE), { recursive: true });
-    try {
-      fs.writeFileSync(KEY_FILE, fresh, { mode: 0o600, flag: 'wx' });
-      console.log(`Card-Hub: made the key file for authenticator secrets (${KEY_FILE}). Back it up with the data folder.`);
-      key = fresh;
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      key = fs.readFileSync(KEY_FILE); // another process made it meanwhile
+  if (sealer) return sealer;
+  sealer = Sealer.fromFile(KEY_FILE);
+  if (sealer.created) {
+    console.log(`Card-Hub: made the key file for authenticator secrets (${KEY_FILE}). Back it up with the data folder.`);
+    if (db.prepare('SELECT 1 FROM users WHERE totp_secret IS NOT NULL OR totp_pending IS NOT NULL LIMIT 1').get()) {
+      console.log('Card-Hub: sealed authenticator secrets exist, so the old key file is missing: they cannot be opened. Sign in with a backup code and set the authenticator up again, or use reset-password.');
     }
   }
-  if (key.length !== 32) {
-    key = null;
-    throw new Error(`the key file ${KEY_FILE} is not 32 bytes`);
-  }
-  return key;
+  return sealer;
 }
 
-const aad = (userId) => Buffer.from(`user:${userId}`, 'utf8');
+// The account id is the associated data, so a sealed secret copied to another account does not open (S-2FA-9).
+const aad = (userId) => `user:${userId}`;
 
 /** Seals a base32 secret for one account: base64 of nonce, ciphertext and tag. */
 function seal(userId, secret) {
-  const nonce = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', loadKey(), nonce);
-  c.setAAD(aad(userId));
-  const body = Buffer.concat([c.update(secret, 'utf8'), c.final()]);
-  return Buffer.concat([nonce, body, c.getAuthTag()]).toString('base64');
+  return loadKey().seal(secret, aad(userId));
 }
 
 /** Opens a sealed secret, or returns null (wrong key file, another account's secret, damaged value). */
 function unseal(userId, sealed) {
-  try {
-    const raw = Buffer.from(String(sealed || ''), 'base64');
-    if (raw.length < 12 + 16 + 1) return null;
-    const d = crypto.createDecipheriv('aes-256-gcm', loadKey(), raw.subarray(0, 12));
-    d.setAAD(aad(userId));
-    d.setAuthTag(raw.subarray(raw.length - 16));
-    return Buffer.concat([d.update(raw.subarray(12, raw.length - 16)), d.final()]).toString('utf8');
-  } catch {
-    return null;
-  }
+  return loadKey().open(sealed, aad(userId));
 }
 
 // ---- Codes --------------------------------------------------------------------------------------------
