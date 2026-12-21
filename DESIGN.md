@@ -4,9 +4,9 @@ Read this before you change `client/src/styles.css` or the pages in `client/src/
 
 ## Reference
 
-**TCGplayer** (tcgplayer.com, the trading card marketplace). Card collectors already know how to browse there. Values below were read from its search page on 2026-12-20: blue `#0835DB`, text `#121212`, second text `#5E616C`, white page, Inter, 8px corners.
+**TCGplayer** (tcgplayer.com, the trading card marketplace). Card collectors already know how to browse there. Values below were read from its search page on 2026-12-20: text `#121212`, second text `#5E616C`, white page, Inter, 8px corners.
 
-- A white header with a big search box in the middle: a category list on its left, a blue Search button on its right. The page links sit in one row under it.
+- A white header with a big search box in the middle: a category list on its left, a filled Search button on its right. The page links sit in one row under it.
 - Browse pages have filters on the left and a grid of cards on the right. The picture comes first, then the set, the name, the number and rarity, and the price in green.
 - A card page has three parts: the picture, the facts, and a box with the price and the main buttons.
 
@@ -16,7 +16,8 @@ What we change on purpose:
 - Grid and List views. List is the old table, with the same bulk actions.
 - A dark theme, which the reference does not have. The header button switches it, and the system setting is the default.
 - Inter only if it is installed, else the system font. Nothing is loaded from other sites.
-- No logo, icons or wording from the reference.
+- The main color is our own violet, not the reference's blue.
+- No logo, icons, main color or wording from the reference.
 
 ## Colors
 
@@ -26,8 +27,8 @@ What we change on purpose:
 | `--panel` / `--panel-2` | `#ffffff` / `#eef0f4` | `#1b1d23` / `#262931` | Header, cards, fields / quiet fills. |
 | `--border` / `--control` | `#d8dbe2` / `#858a97` | `#343843` / `#7d8392` | Lines / field and button lines. |
 | `--text` / `--text-dim` | `#121212` / `#5a5d68` | `#ececf0` / `#a9adb9` | Text / labels, set names, hints. |
-| `--accent` / `--accent-soft` | `#0835db` / `#e6ebfc` | `#9db2ff` / `#232c4d` | Links, current page / picked items. |
-| `--cta` | `#0835db` | `#3558e6` | Main buttons, always with white text. |
+| `--accent` / `--accent-soft` | `#5b3cc4` / `#eeeafb` | `#bfadff` / `#322a55` | Links, current page / picked items. |
+| `--cta` | `#5b3cc4` | `#6a4bd6` | Main buttons, always with white text. |
 | `--positive` | `#12733a` | `#5fd08d` | Prices and profit. |
 | `--negative`, `--danger` | `#c0202c` | `#ff8a8f` | Loss, errors, Delete. |
 | `--warn` | `#8a5300` | `#e8b04a` | Wanted, duplicates, warnings. |
@@ -58,12 +59,12 @@ Text must pass 4.5:1 and field lines 3:1, in both themes.
 ## Forms and buttons
 
 - Labels above fields. Fields are white with a gray line.
-- One blue button (`btn primary`) per form. Other buttons are white with a line. Delete is red text without a line.
+- One violet button (`btn primary`) per form. Other buttons are white with a line. Delete is red text without a line.
 - Buttons use words, not emoji.
 
 ## Tags
 
-- `.badge`: small, square corners, bold. Blue for Listed, green for Sold, amber for Wanted, gray for the rest. "Owned" is not shown in the grid because most cards are.
+- `.badge`: small, square corners, bold. Violet for Listed, green for Sold, amber for Wanted, gray for the rest. "Owned" is not shown in the grid because most cards are.
 
 ## Words in the UI
 
