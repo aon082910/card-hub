@@ -227,20 +227,22 @@ export default function Settings() {
           collection, so treat it like a password. Example: <code>curl -H "Authorization: Bearer &lt;token&gt;" {window.location.origin}/api/v1/cards</code>
         </p>
         {apiTokens.length > 0 && (
-          <table className="simple-table">
-            <thead><tr><th>Label</th><th>Ends in</th><th>Created</th><th>Last Used</th><th></th></tr></thead>
-            <tbody>
-              {apiTokens.map((tok) => (
-                <tr key={tok.id}>
-                  <td>{tok.label || '—'}</td>
-                  <td><code>…{tok.hint}</code></td>
-                  <td>{new Date(tok.created_at).toLocaleDateString()}</td>
-                  <td>{tok.last_used_at ? new Date(tok.last_used_at).toLocaleString() : 'Never'}</td>
-                  <td><button className="btn small danger" onClick={() => handleDeleteToken(tok.id)}>Revoke</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead><tr><th>Label</th><th>Ends in</th><th>Created</th><th>Last Used</th><th></th></tr></thead>
+              <tbody>
+                {apiTokens.map((tok) => (
+                  <tr key={tok.id}>
+                    <td>{tok.label || '—'}</td>
+                    <td><code>…{tok.hint}</code></td>
+                    <td>{new Date(tok.created_at).toLocaleDateString()}</td>
+                    <td>{tok.last_used_at ? new Date(tok.last_used_at).toLocaleString() : 'Never'}</td>
+                    <td><button className="btn small danger" onClick={() => handleDeleteToken(tok.id)}>Revoke</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {newToken && (
           <p className="hint-text" style={{ marginTop: '0.75rem' }}>
@@ -268,20 +270,22 @@ export default function Settings() {
             </label>
           )}
           <p className="hint-text" style={{ marginTop: '-0.5rem', marginBottom: '0.75rem' }}>Saved via "Save Settings" further down the page.</p>
-          <table className="simple-table">
-            <thead><tr><th>Username</th><th>Role</th><th>Sign-in</th><th>Second step</th><th></th></tr></thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.username}</td>
-                  <td>{u.role}</td>
-                  <td>{u.source === 'sso' ? `single sign-on as ${u.oidc_name || u.username}${u.sso_bound ? '' : ' (not signed in yet)'}` : u.sso_bound ? 'password or single sign-on' : 'password'}</td>
-                  <td>{u.totp ? <>on {u.id !== user.id && <button className="btn small" onClick={() => handleSecondStepOff(u)}>Turn off</button>}</> : 'off'}</td>
-                  <td>{u.id !== user.id && <button className="btn small danger" onClick={() => handleDeleteUser(u.id)}>Remove</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead><tr><th>Username</th><th>Role</th><th>Sign-in</th><th>Second step</th><th></th></tr></thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.username}</td>
+                    <td>{u.role}</td>
+                    <td>{u.source === 'sso' ? `single sign-on as ${u.oidc_name || u.username}${u.sso_bound ? '' : ' (not signed in yet)'}` : u.sso_bound ? 'password or single sign-on' : 'password'}</td>
+                    <td>{u.totp ? <>on {u.id !== user.id && <button className="btn small" onClick={() => handleSecondStepOff(u)}>Turn off</button>}</> : 'off'}</td>
+                    <td>{u.id !== user.id && <button className="btn small danger" onClick={() => handleDeleteUser(u.id)}>Remove</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <form className="card-form" onSubmit={handleAddUser} style={{ marginTop: '1rem' }}>
             <div className="form-grid">
               <label>Username
@@ -317,7 +321,7 @@ export default function Settings() {
 
       {user?.role === 'admin' && (
         <section className="panel">
-          <h2>🔑 API Keys</h2>
+          <h2>API Keys</h2>
           <p className="hint-text">
             Every external service Card-Hub can connect to, in one place. Admin-only. Keys are stored server-side
             and masked once saved — TCGdex, YGOPRODeck, and Scryfall need nothing here and work out of the box.
@@ -423,23 +427,25 @@ export default function Settings() {
           {backupMsg && <p className={backupMsg.ok ? 'hint-text' : 'error-text'}>{backupMsg.text}</p>}
 
           {backups.length > 0 && (
-            <table className="simple-table" style={{ marginTop: '1rem' }}>
-              <thead><tr><th>File</th><th>Size</th><th>Created</th><th></th></tr></thead>
-              <tbody>
-                {backups.map((b) => (
-                  <tr key={b.filename}>
-                    <td>{b.filename}</td>
-                    <td>{formatBytes(b.size)}</td>
-                    <td>{new Date(b.created_at).toLocaleString()}</td>
-                    <td className="cta-row">
-                      <a className="btn small" href={`/api/backups/${encodeURIComponent(b.filename)}/download`}>Download</a>
-                      <button className="btn small" onClick={() => handleRestore(b.filename)}>Restore</button>
-                      <button className="btn small danger" onClick={() => handleDeleteBackup(b.filename)}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="simple-table" style={{ marginTop: '1rem' }}>
+                <thead><tr><th>File</th><th>Size</th><th>Created</th><th></th></tr></thead>
+                <tbody>
+                  {backups.map((b) => (
+                    <tr key={b.filename}>
+                      <td>{b.filename}</td>
+                      <td>{formatBytes(b.size)}</td>
+                      <td>{new Date(b.created_at).toLocaleString()}</td>
+                      <td className="cta-row">
+                        <a className="btn small" href={`/api/backups/${encodeURIComponent(b.filename)}/download`}>Download</a>
+                        <button className="btn small" onClick={() => handleRestore(b.filename)}>Restore</button>
+                        <button className="btn small danger" onClick={() => handleDeleteBackup(b.filename)}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {backups.length === 0 && <p className="hint-text">No backups yet.</p>}
 
@@ -493,7 +499,7 @@ export default function Settings() {
           "Manual" means you enter values yourself. <strong>TCGdex</strong> (Pokemon), <strong>YGOPRODeck</strong>
           (Yu-Gi-Oh), <strong>Scryfall</strong> (Magic USD), <strong>Cardhoarder</strong> (Magic Online tickets), and
           <strong> Card Kingdom</strong> (Magic retail) are free, keyless, and work immediately. All match against
-          the card's Player/Character or Set Name field (or use the 🔍 Look Up buttons to fill it precisely).
+          the card's Player/Character or Set Name field (or use the Look Up buttons to fill it precisely).
           PokéWallet/eBay/TCGplayer need API keys — see the API Keys panel above. <strong>eBay</strong> returns the
           median price of currently active listings (an asking-price estimate) — true sold comps require eBay's
           Marketplace Insights API, which needs separate limited approval most developer accounts don't have.
@@ -518,7 +524,7 @@ export default function Settings() {
       <section className="panel">
         <h2>Card Lookup Sources</h2>
         <p className="hint-text">
-          The 🔍 Look Up buttons on Add Card / a card's detail page search live card databases and can pull in the
+          The Look Up buttons on Add Card / a card's detail page search live card databases and can pull in the
           official image: <strong>TCGdex</strong> (Pokemon), <strong>YGOPRODeck</strong> (Yu-Gi-Oh), and
           <strong> Scryfall</strong> (Magic: The Gathering) — all free and keyless. A few other sites you may know
           don't publish a public API, so they can't be wired in the same way — Eyevo, ManaBox, TCDB, Slabfy, and
@@ -536,7 +542,7 @@ export default function Settings() {
             vision-language OCR model that reads stylized card text over artwork far more reliably, but needs
             somewhere to actually run it — either your own self-hosted endpoint, or Datalab's (the company behind
             Surya) hosted API with an API key. If Surya is selected but unreachable or misconfigured, OCR
-            automatically falls back to Tesseract rather than failing outright. The manual crop tool ("✂️ Crop &amp;
+            automatically falls back to Tesseract rather than failing outright. The manual crop tool ("Crop &amp;
             Extract Text") always uses local Tesseract regardless of this setting, since a hand-picked region rarely
             needs Surya's help.
           </p>
@@ -597,21 +603,23 @@ export default function Settings() {
           <button className="btn small" onClick={loadAudit}>{showAudit ? 'Refresh' : 'Show'}</button>
         </div>
         {showAudit && (
-          <table className="simple-table">
-            <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
-            <tbody>
-              {auditLog.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.created_at}</td>
-                  <td>{a.username || '—'}</td>
-                  <td>{a.action}</td>
-                  <td>{a.entity_type}{a.entity_id ? ` #${a.entity_id}` : ''}</td>
-                  <td>{a.details}</td>
-                </tr>
-              ))}
-              {auditLog.length === 0 && <tr><td colSpan={5}>No activity recorded yet.</td></tr>}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+              <tbody>
+                {auditLog.map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.created_at}</td>
+                    <td>{a.username || '—'}</td>
+                    <td>{a.action}</td>
+                    <td>{a.entity_type}{a.entity_id ? ` #${a.entity_id}` : ''}</td>
+                    <td>{a.details}</td>
+                  </tr>
+                ))}
+                {auditLog.length === 0 && <tr><td colSpan={5}>No activity recorded yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

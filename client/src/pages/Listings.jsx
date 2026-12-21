@@ -100,43 +100,45 @@ export default function Listings() {
         </form>
       </section>
 
-      <table className="data-table">
-        <thead>
-          <tr><th>{t('col_card')}</th><th>{t('col_platform')}</th><th>{t('col_price')}</th><th>{t('field_status')}</th><th>{t('col_link')}</th><th></th></tr>
-        </thead>
-        <tbody>
-          {listings.map((l) => (
-            <tr key={l.id}>
-              <td>{l.player_or_character || l.set_name}</td>
-              <td>{l.platform}</td>
-              <td>{l.list_price != null ? `$${Number(l.list_price).toFixed(2)}` : ''}</td>
-              <td>
-                <select value={l.status} onChange={(e) => updateStatus(l.id, e.target.value)}>
-                  <option value="draft">{t('listings_status_draft')}</option>
-                  <option value="active">{t('listings_status_active')}</option>
-                  <option value="ended">{t('listings_status_ended')}</option>
-                  <option value="sold">{t('listings_status_sold')}</option>
-                </select>
-              </td>
-              <td>{l.external_url ? <a href={l.external_url} target="_blank" rel="noreferrer">{t('listings_open')}</a> : ''}</td>
-              <td style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-                {l.platform.toLowerCase() === 'ebay' && !l.ebay_offer_id && (
-                  <button className="btn small" disabled={busyId === l.id} onClick={() => handlePushEbay(l.id)}>
-                    {busyId === l.id ? '...' : 'Push to eBay'}
-                  </button>
-                )}
-                {l.ebay_offer_id && (
-                  <button className="btn small" disabled={busyId === l.id} onClick={() => handleSyncEbay(l.id)}>
-                    {busyId === l.id ? '...' : '↻ Sync'}
-                  </button>
-                )}
-                <button className="btn small danger" onClick={() => handleDelete(l.id)}>{t('btn_delete')}</button>
-              </td>
-            </tr>
-          ))}
-          {listings.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>{t('listings_none')}</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead>
+            <tr><th>{t('col_card')}</th><th>{t('col_platform')}</th><th>{t('col_price')}</th><th>{t('field_status')}</th><th>{t('col_link')}</th><th></th></tr>
+          </thead>
+          <tbody>
+            {listings.map((l) => (
+              <tr key={l.id}>
+                <td>{l.player_or_character || l.set_name}</td>
+                <td>{l.platform}</td>
+                <td>{l.list_price != null ? `$${Number(l.list_price).toFixed(2)}` : ''}</td>
+                <td>
+                  <select value={l.status} onChange={(e) => updateStatus(l.id, e.target.value)}>
+                    <option value="draft">{t('listings_status_draft')}</option>
+                    <option value="active">{t('listings_status_active')}</option>
+                    <option value="ended">{t('listings_status_ended')}</option>
+                    <option value="sold">{t('listings_status_sold')}</option>
+                  </select>
+                </td>
+                <td>{l.external_url ? <a href={l.external_url} target="_blank" rel="noreferrer">{t('listings_open')}</a> : ''}</td>
+                <td style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                  {l.platform.toLowerCase() === 'ebay' && !l.ebay_offer_id && (
+                    <button className="btn small" disabled={busyId === l.id} onClick={() => handlePushEbay(l.id)}>
+                      {busyId === l.id ? '...' : 'Push to eBay'}
+                    </button>
+                  )}
+                  {l.ebay_offer_id && (
+                    <button className="btn small" disabled={busyId === l.id} onClick={() => handleSyncEbay(l.id)}>
+                      {busyId === l.id ? '...' : 'Sync'}
+                    </button>
+                  )}
+                  <button className="btn small danger" onClick={() => handleDelete(l.id)}>{t('btn_delete')}</button>
+                </td>
+              </tr>
+            ))}
+            {listings.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>{t('listings_none')}</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

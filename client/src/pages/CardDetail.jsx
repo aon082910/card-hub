@@ -144,11 +144,23 @@ export default function CardDetail() {
   if (!card) return <p>{t('loading')}</p>;
 
   const frontImage = card.images.find((i) => i.side === 'front');
+  const mainImage = frontImage || card.images[0];
+  const facts = [
+    [t('field_sport_or_game'), card.sport_or_game],
+    [t('collection_col_set'), card.set_name || card.team_or_set],
+    [t('collection_col_year'), card.year],
+    [t('field_manufacturer'), card.manufacturer],
+    [t('field_card_number'), card.card_number],
+    [t('field_rarity'), card.rarity],
+    [t('field_parallel_variant'), card.parallel_variant],
+    [t('collection_col_grade'), card.is_graded ? `${card.grading_company || ''} ${card.grade || ''}`.trim() : card.raw_condition],
+    [t('field_storage_location'), card.storage_location],
+  ].filter(([, v]) => v);
 
   return (
     <div>
       <div className="page-header">
-        <h1>{card.player_or_character || card.set_name || `Card #${card.id}`}</h1>
+        <p className="crumbs"><Link to="/collection">{t('collection_title')}</Link>{card.set_name && <> / {card.set_name}</>}</p>
         <div className="cta-row">
           {justAdded && (
             <button className="btn green" onClick={() => {
@@ -156,11 +168,41 @@ export default function CardDetail() {
               navigate('/collection/new', { state: { gameType: GAME_KEYS[card.sport_or_game] } });
             }}>+ Add Another</button>
           )}
-          <button className="btn" onClick={handleClone}>⧉ Clone</button>
-          <a className="btn" href={`/api/export/labels?ids=${card.id}`}>🏷 Print Label</a>
+          <button className="btn" onClick={handleClone}>Clone</button>
+          <a className="btn" href={`/api/export/labels?ids=${card.id}`}>Print Label</a>
           <button className="btn danger" onClick={handleDelete}>Delete</button>
         </div>
       </div>
+
+      <section className="product-hero">
+        <div className="hero-image">
+          {mainImage
+            ? <img src={`/images/${mainImage.filename}`} alt={card.player_or_character || ''} onClick={() => setLightboxImg({ src: `/images/${mainImage.filename}`, alt: mainImage.side })} />
+            : <span className="no-image">{t('collection_no_image')}</span>}
+        </div>
+        <div className="hero-facts">
+          <h1>{card.player_or_character || card.set_name || `Card #${card.id}`}</h1>
+          <p className="product-tags">
+            <span className={`badge status-${card.status}`}>{t(`status_${card.status}`)}</span>
+            {!!card.for_trade && <span className="badge">trade</span>}
+          </p>
+          <dl>
+            {facts.map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}
+          </dl>
+        </div>
+        <div className="price-box">
+          <span className="stat-label">{t('collection_market_value')}</span>
+          <strong className="price-big">{card.current_value != null ? `$${Number(card.current_value).toFixed(2)}` : '—'}</strong>
+          <dl>
+            <dt>{t('collection_your_cost')}</dt><dd>{card.cost_basis != null ? `$${Number(card.cost_basis).toFixed(2)}` : '—'}</dd>
+            <dt>{t('collection_col_qty')}</dt><dd>{card.quantity}</dd>
+          </dl>
+          <button className="btn primary" onClick={handleRefreshValue} disabled={refreshing}>{refreshing ? 'Checking...' : 'Refresh Value'}</button>
+          <button className="btn" onClick={handleShareCard}>Share This Card</button>
+          {valueMsg && <p className={valueMsg.ok ? 'hint-text' : 'error-text'}>{valueMsg.text}</p>}
+          {shareUrl && <p className="hint-text">Public link: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a></p>}
+        </div>
+      </section>
 
       <section className="panel">
         <div className="panel-header-row">
@@ -171,15 +213,15 @@ export default function CardDetail() {
               <option value="back">{t('side_back')}</option>
               <option value="other">{t('side_other')}</option>
             </select>
-            <button className="btn primary" onClick={() => setShowCamera(true)}>📷 Scan with Camera</button>
-            <button className="btn" onClick={() => setShowScanner(true)}>▦ Scan Cert Barcode</button>
+            <button className="btn" onClick={() => setShowCamera(true)}>Scan with Camera</button>
+            <button className="btn" onClick={() => setShowScanner(true)}>Scan Cert Barcode</button>
             <label className="btn file-upload-btn">
               Upload File
               <input type="file" accept="image/*" hidden onChange={(e) => handleFileUpload(e, captureSide)} />
             </label>
-            <button className="btn" onClick={() => setShowLookup(showLookup === 'pokemon' ? null : 'pokemon')}>🔍 Pokemon</button>
-            <button className="btn" onClick={() => setShowLookup(showLookup === 'yugioh' ? null : 'yugioh')}>🔍 Yu-Gi-Oh</button>
-            <button className="btn" onClick={() => setShowLookup(showLookup === 'magic' ? null : 'magic')}>🔍 Magic</button>
+            <button className="btn" onClick={() => setShowLookup(showLookup === 'pokemon' ? null : 'pokemon')}>Look Up Pokemon</button>
+            <button className="btn" onClick={() => setShowLookup(showLookup === 'yugioh' ? null : 'yugioh')}>Look Up Yu-Gi-Oh</button>
+            <button className="btn" onClick={() => setShowLookup(showLookup === 'magic' ? null : 'magic')}>Look Up Magic</button>
           </div>
         </div>
         {showLookup && <CardLookup game={showLookup} onPick={(r) => handleCardPick(r, showLookup)} />}
@@ -205,26 +247,26 @@ export default function CardDetail() {
       <section className="panel">
         <h2>{t('quick_actions_title')}</h2>
         <div className="cta-row">
-          <Link className="btn" to="/grading">📮 Submit for Grading</Link>
+          <Link className="btn" to="/grading">Submit for Grading</Link>
           <select value={addToDeckId} onChange={(e) => setAddToDeckId(e.target.value)} style={{ width: 'auto' }}>
             <option value="">{t('add_to_deck_ph')}</option>
             {decks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
           <button className="btn" onClick={handleAddToDeck} disabled={!addToDeckId}>{t('btn_add')}</button>
-          <button className="btn" onClick={handleShareCard}>🔗 Share This Card</button>
         </div>
-        {shareUrl && <p className="hint-text">Public link: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a></p>}
         {gradingHistory.length > 0 && (
           <div style={{ marginTop: '1rem' }}>
             <p className="hint-text">Grading submissions for this card:</p>
-            <table className="simple-table">
-              <thead><tr><th>{t('col_company')}</th><th>{t('field_status')}</th><th>{t('field_grade')}</th><th>{t('col_submitted')}</th></tr></thead>
-              <tbody>
-                {gradingHistory.map((g) => (
-                  <tr key={g.id}><td>{g.company}</td><td>{g.status}</td><td>{g.resulting_grade}</td><td>{g.submitted_at}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="simple-table">
+                <thead><tr><th>{t('col_company')}</th><th>{t('field_status')}</th><th>{t('field_grade')}</th><th>{t('col_submitted')}</th></tr></thead>
+                <tbody>
+                  {gradingHistory.map((g) => (
+                    <tr key={g.id}><td>{g.company}</td><td>{g.status}</td><td>{g.resulting_grade}</td><td>{g.submitted_at}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
@@ -232,11 +274,7 @@ export default function CardDetail() {
       <section className="panel">
         <div className="panel-header-row">
           <h2>{t('details_title')}</h2>
-          <div className="cta-row">
-            <button className="btn" onClick={handleRefreshValue} disabled={refreshing}>{refreshing ? 'Checking...' : '↻ Refresh Value'}</button>
-          </div>
         </div>
-        {valueMsg && <p className={valueMsg.ok ? 'hint-text' : 'error-text'}>{valueMsg.text}</p>}
         <CardForm key={formKey} initial={card} onSubmit={handleSave} submitLabel={t('btn_save_changes')} />
       </section>
 
@@ -246,28 +284,32 @@ export default function CardDetail() {
           {card.values.length > 1 && (
             <LineChart data={card.values.map((v) => ({ label: v.recorded_at.slice(0, 10), value: v.value }))} />
           )}
-          <table className="simple-table">
-            <thead><tr><th>{t('col_date')}</th><th>{t('collection_col_value')}</th><th>{t('col_source')}</th></tr></thead>
-            <tbody>
-              {card.values.map((v) => (
-                <tr key={v.id}><td>{v.recorded_at}</td><td>${Number(v.value).toFixed(2)}</td><td>{v.source}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead><tr><th>{t('col_date')}</th><th>{t('collection_col_value')}</th><th>{t('col_source')}</th></tr></thead>
+              <tbody>
+                {card.values.map((v) => (
+                  <tr key={v.id}><td>{v.recorded_at}</td><td>${Number(v.value).toFixed(2)}</td><td>{v.source}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 
       {card.sales.length > 0 && (
         <section className="panel">
           <h2>{t('sales_title')}</h2>
-          <table className="simple-table">
-            <thead><tr><th>{t('col_date')}</th><th>{t('col_price')}</th><th>{t('col_platform')}</th></tr></thead>
-            <tbody>
-              {card.sales.map((s) => (
-                <tr key={s.id}><td>{s.sale_date}</td><td>${Number(s.sale_price).toFixed(2)}</td><td>{s.platform}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="simple-table">
+              <thead><tr><th>{t('col_date')}</th><th>{t('col_price')}</th><th>{t('col_platform')}</th></tr></thead>
+              <tbody>
+                {card.sales.map((s) => (
+                  <tr key={s.id}><td>{s.sale_date}</td><td>${Number(s.sale_price).toFixed(2)}</td><td>{s.platform}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 

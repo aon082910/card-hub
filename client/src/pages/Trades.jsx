@@ -68,23 +68,25 @@ export default function Trades() {
         </form>
       </section>
 
-      <table className="data-table">
-        <thead><tr><th>{t('col_card')}</th><th>{t('col_direction')}</th><th>{t('col_counterparty')}</th><th>{t('collection_col_qty')}</th><th>{t('col_est_value')}</th><th>{t('col_date')}</th><th></th></tr></thead>
-        <tbody>
-          {trades.map((tr) => (
-            <tr key={tr.id}>
-              <td>{tr.player_or_character || tr.set_name}</td>
-              <td>{tr.direction === 'out' ? t('trades_traded_away') : t('trades_received')}</td>
-              <td>{tr.counterparty}</td>
-              <td>{tr.quantity}</td>
-              <td>{tr.value_estimate != null ? `$${Number(tr.value_estimate).toFixed(2)}` : ''}</td>
-              <td>{tr.trade_date}</td>
-              <td><button className="btn small danger" onClick={() => handleDelete(tr.id)}>{t('btn_delete')}</button></td>
-            </tr>
-          ))}
-          {trades.length === 0 && <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem' }}>{t('trades_none')}</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table className="data-table">
+          <thead><tr><th>{t('col_card')}</th><th>{t('col_direction')}</th><th>{t('col_counterparty')}</th><th>{t('collection_col_qty')}</th><th>{t('col_est_value')}</th><th>{t('col_date')}</th><th></th></tr></thead>
+          <tbody>
+            {trades.map((tr) => (
+              <tr key={tr.id}>
+                <td>{tr.player_or_character || tr.set_name}</td>
+                <td>{tr.direction === 'out' ? t('trades_traded_away') : t('trades_received')}</td>
+                <td>{tr.counterparty}</td>
+                <td>{tr.quantity}</td>
+                <td>{tr.value_estimate != null ? `$${Number(tr.value_estimate).toFixed(2)}` : ''}</td>
+                <td>{tr.trade_date}</td>
+                <td><button className="btn small danger" onClick={() => handleDelete(tr.id)}>{t('btn_delete')}</button></td>
+              </tr>
+            ))}
+            {trades.length === 0 && <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem' }}>{t('trades_none')}</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -126,9 +126,9 @@ export default function Reports() {
           </select>
         </div>
         <div className="cta-row">
-          <a className="btn primary" href={exportUrl('excel')}>⬇ Export Excel (.xlsx)</a>
-          <a className="btn" href={exportUrl('pdf')}>⬇ Export PDF (table)</a>
-          <a className="btn" href={exportUrl('csv')}>⬇ Export CSV</a>
+          <a className="btn primary" href={exportUrl('excel')}>Export Excel (.xlsx)</a>
+          <a className="btn" href={exportUrl('pdf')}>Export PDF (table)</a>
+          <a className="btn" href={exportUrl('csv')}>Export CSV</a>
         </div>
         <p className="hint-text">Excel/CSV exports use column headers designed to round-trip back into Card-Hub, and also open cleanly in other spreadsheet or inventory tools.</p>
       </section>
@@ -137,7 +137,7 @@ export default function Reports() {
         <h2>Photo Catalog</h2>
         <p className="hint-text">A PDF report showing each card's front photo next to its details — good for insurance documentation or a printed catalog.</p>
         <div className="cta-row">
-          <a className="btn" href={exportUrl('pdf-photos')}>⬇ Export Photo Catalog PDF</a>
+          <a className="btn" href={exportUrl('pdf-photos')}>Export Photo Catalog PDF</a>
         </div>
       </section>
 
@@ -145,7 +145,7 @@ export default function Reports() {
         <h2>Printable Labels</h2>
         <p className="hint-text">A sheet of small labels (QR code linking back to each card + name/set/number) for storage bins, binders, or boxes. Uses the same category/status filters above; to label a specific selection instead, use the checkboxes in Collection.</p>
         <div className="cta-row">
-          <a className="btn" href={exportUrl('labels')}>🏷 Export Label Sheet PDF</a>
+          <a className="btn" href={exportUrl('labels')}>Export Label Sheet PDF</a>
         </div>
       </section>
 

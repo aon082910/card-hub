@@ -30,21 +30,21 @@ export default function SharePage() {
           <div>
             <h1>{data.label || (data.kind === 'wanted' ? 'Want List' : data.kind === 'collection' ? 'My Collection' : data.kind === 'for_trade' ? 'For Trade' : 'Shared Cards')}</h1>
             <p className="hint-text">A read-only view shared from someone's Card-Hub collection.</p>
-            <div className="image-gallery">
+            <div className="product-grid">
               {data.cards.map((c) => (
-                <div className="image-thumb" style={{ width: 180 }} key={c.id}>
-                  {c.image && <img src={c.image} alt={c.player_or_character} style={{ height: 180 }} onClick={() => setLightboxImg({ src: c.image, alt: c.player_or_character })} />}
-                  <div style={{ padding: '0.5rem' }}>
-                    <strong>{c.player_or_character || c.set_name}</strong>
-                    <p className="hint-text" style={{ margin: '0.25rem 0' }}>
-                      {[c.set_name, c.year, c.card_number ? `#${c.card_number}` : null].filter(Boolean).join(' · ')}
-                    </p>
-                    {c.is_graded ? (
-                      <p className="hint-text">{c.grading_company} {c.grade}</p>
-                    ) : c.raw_condition ? <p className="hint-text">{c.raw_condition}</p> : null}
-                    {c.current_value != null && <p><strong>${Number(c.current_value).toFixed(2)}</strong></p>}
-                  </div>
-                </div>
+                <article className="product" key={c.id}>
+                  <span className="product-image">
+                    {c.image
+                      ? <img src={c.image} alt={c.player_or_character} onClick={() => setLightboxImg({ src: c.image, alt: c.player_or_character })} />
+                      : <span className="no-image">No image</span>}
+                  </span>
+                  <span className="product-set">{[c.set_name, c.year].filter(Boolean).join(' · ')}</span>
+                  <span className="product-name">{c.player_or_character || c.set_name}</span>
+                  <span className="product-meta">
+                    {[c.card_number ? `#${c.card_number}` : null, c.is_graded ? `${c.grading_company} ${c.grade}` : c.raw_condition].filter(Boolean).join(' · ')}
+                  </span>
+                  {c.current_value != null && <span className="product-price"><small>Market value</small> ${Number(c.current_value).toFixed(2)}</span>}
+                </article>
               ))}
               {data.cards.length === 0 && <p>No cards in this share.</p>}
             </div>

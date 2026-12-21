@@ -8,6 +8,9 @@ import React, { createContext, useContext, useState } from 'react';
 // without touching components again.
 const DICTIONARY = {
   en: {
+    collection_filters: 'Filters', collection_view_grid: 'Grid', collection_view_list: 'List', collection_sort: 'Sort by',
+    sort_updated: 'Recently updated', sort_value_desc: 'Value: high to low', sort_value_asc: 'Value: low to high', sort_name: 'Name: A to Z', sort_year: 'Year: newest first',
+    collection_market_value: 'Market value', collection_your_cost: 'Your cost', collection_no_image: 'No image', collection_clear: 'Clear filters', collection_search_all: 'All cards',
     nav_dashboard: 'Dashboard', nav_collection: 'Collection', nav_want_list: 'Want List',
     nav_decks: 'Decks', nav_grading: 'Grading', nav_sales: 'Sales', nav_trades: 'Trades',
     nav_listings: 'Listings', nav_sets: 'Sets', nav_reports: 'Reports', nav_settings: 'Settings', nav_watches: 'Watches',
@@ -27,7 +30,7 @@ const DICTIONARY = {
     collection_title: 'Collection', collection_search: 'Search player, set, tags...', collection_all_categories: 'All categories',
     collection_all_statuses: 'All statuses', collection_save_view: 'Save View', collection_selected: 'selected',
     collection_no_cards: 'No cards found', collection_col_player: 'Player/Character', collection_col_set: 'Set',
-    collection_share_collection: '📖 Share My Collection',
+    collection_share_collection: 'Share My Collection',
     collection_col_year: 'Year', collection_col_grade: 'Grade', collection_col_qty: 'Qty', collection_col_cost: 'Cost',
     collection_col_value: 'Value', collection_col_status: 'Status',
 
@@ -84,7 +87,7 @@ const DICTIONARY = {
     decks_select_from_collection: 'Select a card from your collection...', decks_qty_in_deck: 'Qty in Deck', btn_remove: 'Remove',
     decks_none_in_deck: 'No cards in this deck yet',
 
-    want_list_title: 'Want List', want_list_share: '🔗 Share Want List', want_list_add: '+ Add Wanted Card',
+    want_list_title: 'Want List', want_list_share: 'Share Want List', want_list_add: '+ Add Wanted Card',
     want_list_public_link: 'Public link (no login needed):', want_list_hint: 'Cards marked with status "Wanted" show up here — mark a card Wanted from Add Card or a card\'s Details form.',
     want_list_none: 'Nothing on your want list yet', card_number_col: 'Card #',
 
@@ -100,7 +103,7 @@ const DICTIONARY = {
     quick_actions_title: 'Quick Actions', add_to_deck_ph: 'Add to deck...', details_title: 'Details',
     value_history_title: 'Value History', similar_cards_title: 'Similar Cards', col_source: 'Source', col_submitted: 'Submitted',
 
-    nav_for_trade: 'For Trade', for_trade_title: 'For Trade', for_trade_share: '🔗 Share For Trade List',
+    nav_for_trade: 'For Trade', for_trade_title: 'For Trade', for_trade_share: 'Share For Trade List',
     for_trade_hint: 'Cards marked "For Trade" show up here — check the For Trade box on a card\'s Details form to list it as available.',
     for_trade_none: 'Nothing marked for trade yet',
 
@@ -138,6 +141,9 @@ const DICTIONARY = {
     scan_identifying: 'Identifying card...',
   },
   es: {
+    collection_filters: 'Filtros', collection_view_grid: 'Cuadrícula', collection_view_list: 'Lista', collection_sort: 'Ordenar por',
+    sort_updated: 'Actualizadas hace poco', sort_value_desc: 'Valor: mayor a menor', sort_value_asc: 'Valor: menor a mayor', sort_name: 'Nombre: A a Z', sort_year: 'Año: más nuevo primero',
+    collection_market_value: 'Valor de mercado', collection_your_cost: 'Tu costo', collection_no_image: 'Sin imagen', collection_clear: 'Quitar filtros', collection_search_all: 'Todas las cartas',
     nav_dashboard: 'Panel', nav_collection: 'Colección', nav_want_list: 'Lista de Deseos',
     nav_decks: 'Mazos', nav_grading: 'Clasificación', nav_sales: 'Ventas', nav_trades: 'Intercambios',
     nav_listings: 'Publicaciones', nav_sets: 'Colecciones', nav_reports: 'Informes', nav_settings: 'Ajustes', nav_watches: 'Alertas',
@@ -157,7 +163,7 @@ const DICTIONARY = {
     collection_title: 'Colección', collection_search: 'Buscar jugador, set, etiquetas...', collection_all_categories: 'Todas las categorías',
     collection_all_statuses: 'Todos los estados', collection_save_view: 'Guardar Vista', collection_selected: 'seleccionado(s)',
     collection_no_cards: 'No se encontraron cartas', collection_col_player: 'Jugador/Personaje', collection_col_set: 'Set',
-    collection_share_collection: '📖 Compartir Mi Colección',
+    collection_share_collection: 'Compartir Mi Colección',
     collection_col_year: 'Año', collection_col_grade: 'Grado', collection_col_qty: 'Cant.', collection_col_cost: 'Costo',
     collection_col_value: 'Valor', collection_col_status: 'Estado',
 
@@ -211,7 +217,7 @@ const DICTIONARY = {
     decks_select_from_collection: 'Selecciona una carta de tu colección...', decks_qty_in_deck: 'Cant. en el Mazo', btn_remove: 'Quitar',
     decks_none_in_deck: 'Aún no hay cartas en este mazo',
 
-    want_list_title: 'Lista de Deseos', want_list_share: '🔗 Compartir Lista de Deseos', want_list_add: '+ Añadir Carta Deseada',
+    want_list_title: 'Lista de Deseos', want_list_share: 'Compartir Lista de Deseos', want_list_add: '+ Añadir Carta Deseada',
     want_list_public_link: 'Enlace público (sin necesidad de iniciar sesión):', want_list_hint: 'Las cartas marcadas como "Deseada" aparecen aquí — marca una carta como Deseada desde Añadir Carta o el formulario de detalles de una carta.',
     want_list_none: 'Aún no hay nada en tu lista de deseos', card_number_col: 'N.º de Carta',
 
@@ -227,7 +233,7 @@ const DICTIONARY = {
     quick_actions_title: 'Acciones Rápidas', add_to_deck_ph: 'Añadir a mazo...', details_title: 'Detalles',
     value_history_title: 'Historial de Valor', similar_cards_title: 'Cartas Similares', col_source: 'Fuente', col_submitted: 'Enviado',
 
-    nav_for_trade: 'Para Intercambio', for_trade_title: 'Para Intercambio', for_trade_share: '🔗 Compartir Lista de Intercambio',
+    nav_for_trade: 'Para Intercambio', for_trade_title: 'Para Intercambio', for_trade_share: 'Compartir Lista de Intercambio',
     for_trade_hint: 'Las cartas marcadas "Para Intercambio" aparecen aquí — marca la casilla en el formulario de detalles de una carta para listarla como disponible.',
     for_trade_none: 'Aún no hay nada marcado para intercambio',
 
@@ -265,6 +271,9 @@ const DICTIONARY = {
     scan_identifying: 'Identificando carta...',
   },
   fr: {
+    collection_filters: 'Filtres', collection_view_grid: 'Grille', collection_view_list: 'Liste', collection_sort: 'Trier par',
+    sort_updated: 'Modifiées récemment', sort_value_desc: 'Valeur : décroissante', sort_value_asc: 'Valeur : croissante', sort_name: 'Nom : A à Z', sort_year: 'Année : récente d\'abord',
+    collection_market_value: 'Valeur du marché', collection_your_cost: 'Votre coût', collection_no_image: 'Pas d\'image', collection_clear: 'Effacer les filtres', collection_search_all: 'Toutes les cartes',
     nav_dashboard: 'Tableau de bord', nav_collection: 'Collection', nav_want_list: 'Liste de souhaits',
     nav_decks: 'Decks', nav_grading: 'Gradation', nav_sales: 'Ventes', nav_trades: 'Échanges',
     nav_listings: 'Annonces', nav_sets: 'Séries', nav_reports: 'Rapports', nav_settings: 'Paramètres', nav_watches: 'Alertes',
@@ -284,7 +293,7 @@ const DICTIONARY = {
     collection_title: 'Collection', collection_search: 'Rechercher joueur, set, étiquettes...', collection_all_categories: 'Toutes les catégories',
     collection_all_statuses: 'Tous les statuts', collection_save_view: 'Enregistrer la Vue', collection_selected: 'sélectionné(s)',
     collection_no_cards: 'Aucune carte trouvée', collection_col_player: 'Joueur/Personnage', collection_col_set: 'Set',
-    collection_share_collection: '📖 Partager Ma Collection',
+    collection_share_collection: 'Partager Ma Collection',
     collection_col_year: 'Année', collection_col_grade: 'Note', collection_col_qty: 'Qté', collection_col_cost: 'Coût',
     collection_col_value: 'Valeur', collection_col_status: 'Statut',
 
@@ -338,7 +347,7 @@ const DICTIONARY = {
     decks_select_from_collection: 'Sélectionner une carte de votre collection...', decks_qty_in_deck: 'Qté dans le Deck', btn_remove: 'Retirer',
     decks_none_in_deck: 'Aucune carte dans ce deck pour le moment',
 
-    want_list_title: 'Liste de Souhaits', want_list_share: '🔗 Partager la Liste de Souhaits', want_list_add: '+ Ajouter une Carte Recherchée',
+    want_list_title: 'Liste de Souhaits', want_list_share: 'Partager la Liste de Souhaits', want_list_add: '+ Ajouter une Carte Recherchée',
     want_list_public_link: 'Lien public (sans connexion requise) :', want_list_hint: 'Les cartes marquées "Recherchée" apparaissent ici — marquez une carte comme Recherchée depuis Ajouter une Carte ou le formulaire de détails d\'une carte.',
     want_list_none: 'Rien dans votre liste de souhaits pour le moment', card_number_col: 'N° de Carte',
 
@@ -354,7 +363,7 @@ const DICTIONARY = {
     quick_actions_title: 'Actions Rapides', add_to_deck_ph: 'Ajouter à un deck...', details_title: 'Détails',
     value_history_title: 'Historique de Valeur', similar_cards_title: 'Cartes Similaires', col_source: 'Source', col_submitted: 'Envoyé',
 
-    nav_for_trade: 'À Échanger', for_trade_title: 'À Échanger', for_trade_share: '🔗 Partager la Liste d\'Échange',
+    nav_for_trade: 'À Échanger', for_trade_title: 'À Échanger', for_trade_share: 'Partager la Liste d\'Échange',
     for_trade_hint: 'Les cartes marquées "À Échanger" apparaissent ici — cochez la case correspondante dans le formulaire de détails d\'une carte pour la lister comme disponible.',
     for_trade_none: 'Rien marqué à échanger pour le moment',
 

@@ -550,8 +550,8 @@ export default function Scan() {
               <option value="1440p">1440p</option>
               <option value="4k">4K</option>
             </select>
-            <button className="btn primary" onClick={() => doCapture(false)}>📸 {t('scan_capture_now')}</button>
-            <button className="btn" disabled={!lastAction} onClick={undoLastCapture}>↩ {t('scan_undo')}</button>
+            <button className="btn primary" onClick={() => doCapture(false)}>{t('scan_capture_now')}</button>
+            <button className="btn" disabled={!lastAction} onClick={undoLastCapture}>{t('scan_undo')}</button>
           </div>
           {actualResolution && <p className="hint-text" style={{ margin: '0.3rem 0 0' }}>{t('scan_actual_resolution')}: {actualResolution}</p>}
 

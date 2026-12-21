@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { useLanguage, LANGUAGES } from '../i18n.jsx';
 import { api } from '../api.js';
@@ -59,6 +59,17 @@ export default function Nav() {
   const [unread, setUnread] = useState(0);
   const [openGroup, setOpenGroup] = useState(null);
   const [siteTitle, setSiteTitle] = useState('Card-Hub');
+  const [search, setSearch] = useState('');
+  const [searchCategory, setSearchCategory] = useState('');
+  const navigate = useNavigate();
+
+  function handleSearch(e) {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (search.trim()) params.set('q', search.trim());
+    if (searchCategory) params.set('category', searchCategory);
+    navigate(`/collection?${params}`);
+  }
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -89,7 +100,29 @@ export default function Nav() {
 
   return (
     <header className="nav">
-      <div className="nav-brand">{siteTitle}</div>
+      <div className="nav-top">
+        <Link className="nav-brand" to="/">{siteTitle}</Link>
+        <form className="nav-search" role="search" onSubmit={handleSearch}>
+          <select value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} aria-label={t('field_category')}>
+            <option value="">{t('collection_search_all')}</option>
+            <option value="sports">{t('category_sports')}</option>
+            <option value="tcg">{t('category_tcg')}</option>
+            <option value="other">{t('category_other')}</option>
+          </select>
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('collection_search')} aria-label={t('btn_search')} />
+          <button className="btn primary" type="submit">{t('btn_search')}</button>
+        </form>
+        <div className="nav-right">
+          <select className="lang-select" value={lang} onChange={(e) => setLang(e.target.value)} title="Language">
+            {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+          </select>
+          <button className="btn small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle theme">
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+          {user && <span className="nav-user">{user.username}</span>}
+          {user && <button className="btn small" onClick={logout}>{t('btn_log_out')}</button>}
+        </div>
+      </div>
       <nav className="nav-links">
         <NavLink to="/" end>{t('nav_dashboard')}</NavLink>
         <NavLink to="/collection">{t('nav_collection')}</NavLink>
@@ -138,16 +171,6 @@ export default function Nav() {
         <NavLink to="/reports">{t('nav_reports')}</NavLink>
         <NavLink to="/settings">{t('nav_settings')}</NavLink>
       </nav>
-      <div className="nav-right">
-        <select className="lang-select" value={lang} onChange={(e) => setLang(e.target.value)} title="Language">
-          {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-        </select>
-        <button className="btn small" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle theme">
-          {theme === 'dark' ? '☀️' : '🌙'}
-        </button>
-        {user && <span className="nav-user">{user.username}</span>}
-        {user && <button className="btn small" onClick={logout}>{t('btn_log_out')}</button>}
-      </div>
     </header>
   );
 }

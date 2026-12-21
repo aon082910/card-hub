@@ -10,7 +10,7 @@ const GAMES = [
 ];
 
 // OCR reads raw text off a card photo, then cross-references the most likely candidate
-// lines against the same live card databases the 🔍 Look Up buttons use (TCGdex/
+// lines against the same live card databases the Look Up buttons use (TCGdex/
 // YGOPRODeck/Scryfall) - a real, working "what card is this" pipeline built from OCR +
 // name search, rather than true image-based visual recognition. Provider (local
 // Tesseract vs. Surya) is chosen in Settings -> OCR Provider; a manual crop is always
@@ -78,8 +78,8 @@ export default function OcrAssist({ imageUrl, onPick }) {
   return (
     <div className="ocr-assist">
       <div className="cta-row">
-        <button className="btn" onClick={() => handleExtract(imageUrl)} disabled={running}>{running ? 'Reading card...' : '🔎 Extract Text (OCR)'}</button>
-        <button className="btn" onClick={() => setCropping(true)} disabled={running}>✂️ Crop &amp; Extract Text</button>
+        <button className="btn" onClick={() => handleExtract(imageUrl)} disabled={running}>{running ? 'Reading card...' : 'Extract Text (OCR)'}</button>
+        <button className="btn" onClick={() => setCropping(true)} disabled={running}>Crop &amp; Extract Text</button>
       </div>
       {error && <p className="error-text">{error}</p>}
       {lines && (
@@ -91,7 +91,7 @@ export default function OcrAssist({ imageUrl, onPick }) {
                 <button className="btn small" onClick={() => copy(l)}>{copied === l ? 'Copied!' : 'Copy'}</button>
                 {GAMES.map((g) => (
                   <button key={g.key} className="btn small" disabled={matching?.line === l && matching?.game === g.key} onClick={() => searchAs(l, g)}>
-                    {matching?.line === l && matching?.game === g.key ? '...' : `🔍 ${g.label}`}
+                    {matching?.line === l && matching?.game === g.key ? '...' : `${g.label}`}
                   </button>
                 ))}
               </span>
@@ -109,8 +109,8 @@ export default function OcrAssist({ imageUrl, onPick }) {
           ))}
           {matches.results.length === 0 && <p className="hint-text">No matches found for "{matches.line}".</p>}
           {matches.truncated && (
-            <p className="hint-text" style={{ color: '#e8a838' }}>
-              ⚠️ Over 31 matches found — try adding a card number or set name to narrow your search.
+            <p className="hint-text" style={{ color: 'var(--warn)' }}>
+              Over 31 matches found — try adding a card number or set name to narrow your search.
             </p>
           )}
         </div>
