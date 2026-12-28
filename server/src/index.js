@@ -7,6 +7,7 @@ const signin = require('./signin');
 const { startScheduler } = require('./lib/snapshotJob');
 const { startScheduler: startBackupScheduler } = require('./lib/backupJob');
 const { startScheduler: startNotifyScheduler } = require('./lib/notifyJob');
+const { stopOnSignal } = require('./lib/shutdown');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -88,12 +89,13 @@ async function main() {
   signin.ensureSetupCode();
   require('./secondStep').loadKey(); // made at the first start, so a missing or broken key file shows now
   await require('./sso').warmUp();
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Card-Hub server listening on port ${PORT}`);
     startScheduler();
     startBackupScheduler();
     startNotifyScheduler();
   });
+  stopOnSignal(server);
 }
 
 main().catch((err) => {
