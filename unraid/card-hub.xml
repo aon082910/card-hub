@@ -30,6 +30,9 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.3 (2026-12-29)
+Security update. Trade match no longer opens addresses inside your network, so share links from another Card-Hub on the same home network are refused. Ten wrong current passwords in 15 minutes block the password change.
+
 ### 3.2.2 (2026-12-29)
 Security update of the packages the server uses, among them the one that receives uploads. Nothing else changes.
 
@@ -107,7 +110,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-12-20</Date>
+  <Date>2026-12-29</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 

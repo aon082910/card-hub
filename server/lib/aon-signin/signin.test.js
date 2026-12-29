@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/signin.test.js, AoN Sign-In Spec 2.1.0 (tag v2.1.0, commit b038548).
+// Vendored from aon082910/aon-signin node/signin.test.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Tests for the Node module: the shared conformance cases plus unit tests that mirror
