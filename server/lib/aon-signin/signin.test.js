@@ -700,3 +700,13 @@ test('limiter: a key without an address has no address cap', () => {
   for (let i = 0; i < 200; i++) lim.fail(`own key ${i}`);
   assert.ok(!lim.blocked('own key 1') && !lim.blocked('other'));
 });
+
+test('an Origin of many slashes is checked at once', () => {
+  const p = new Proxies([]);
+  const origin = `${'/'.repeat(60_000)}x`;
+  const started = performance.now();
+  assert.equal(p.checkOrigin({ method: 'POST', host: 'app.local', remoteAddr: '192.0.2.1', headers: { origin } }, ['https://a.example/']), false);
+  assert.ok(performance.now() - started < 300);
+  const trailing = { method: 'POST', host: 'app.local', remoteAddr: '192.0.2.1', headers: { origin: 'https://A.example' } };
+  assert.equal(p.checkOrigin(trailing, ['https://a.example//']), true, 'case and trailing slashes still ignored');
+});

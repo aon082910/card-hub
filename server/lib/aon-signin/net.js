@@ -448,7 +448,12 @@ const LOOPBACK_V6 = /** @type {Prefix} */ (parsePrefix('::1/128'));
  * @param {string[]} allowed
  */
 function originAllowed(origin, allowed) {
-  const trimSlash = (/** @type {string} */ s) => s.replace(/\/+$/, '').toLowerCase();
+  // A loop, not /\/+$/: that pattern takes seconds on a long run of slashes, and Origin is read before sign-in.
+  const trimSlash = (/** @type {string} */ s) => {
+    let end = s.length;
+    while (end > 0 && s[end - 1] === '/') end--;
+    return s.slice(0, end).toLowerCase();
+  };
   const o = trimSlash(origin);
   return allowed.some((a) => trimSlash(a) === o);
 }
