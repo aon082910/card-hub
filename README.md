@@ -8,7 +8,7 @@ What it's good at:
 - **Track what you own and want.** Statuses, grading details, set checklists and a want list.
 - **Share on your terms.** Make read-only links for a card, your want list, or your whole collection.
 
-Image: [allornothing/card-hub](https://hub.docker.com/r/allornothing/card-hub) · Source: [aon082910/card-hub](https://github.com/aon082910/card-hub)
+Image: [allornothing/card-hub](https://hub.docker.com/r/allornothing/card-hub) · Source: [AllorNothingHQ/card-hub](https://github.com/AllorNothingHQ/card-hub)
 
 ## Install
 
@@ -91,4 +91,4 @@ Phone browsers only allow the live camera over HTTPS. Put Card-Hub behind a reve
 
 ## Help
 
-[Open an issue](https://github.com/aon082910/card-hub/issues).
+[Open an issue](https://github.com/AllorNothingHQ/card-hub/issues).
