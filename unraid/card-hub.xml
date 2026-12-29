@@ -7,10 +7,10 @@
   <MyIP/>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/aon082910/card-hub/issues</Support>
-  <Project>https://github.com/aon082910/card-hub</Project>
+  <Support>https://github.com/AllorNothingHQ/card-hub/issues</Support>
+  <Project>https://github.com/AllorNothingHQ/card-hub</Project>
   <TemplateURL>https://raw.githubusercontent.com/aon082910/AoN-Unraid-Apps/main/Card-Hub/card-hub.xml</TemplateURL>
-  <ReadMe>https://raw.githubusercontent.com/aon082910/card-hub/master/README.md</ReadMe>
+  <ReadMe>https://raw.githubusercontent.com/AllorNothingHQ/card-hub/master/README.md</ReadMe>
   <Icon>https://raw.githubusercontent.com/aon082910/AoN-Unraid-Apps/main/Card-Hub/icon.png</Icon>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <Overview>
