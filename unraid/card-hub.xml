@@ -30,6 +30,9 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.2 (2026-12-29)
+Security update of the packages the server uses, among them the one that receives uploads. Nothing else changes.
+
 ### 3.2.1 (2026-12-28)
 Fix: the container now stops at once. Before, it ignored the stop request until
 Docker killed it. Running requests are finished and the database is closed
