@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/net.js, AoN Sign-In Spec 2.1.0 (tag v2.1.0, commit b038548).
+// Vendored from aon082910/aon-signin node/net.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Client address, trusted proxies, "local", HTTPS detection, proxy-header sign-in and Origin checks
@@ -448,7 +448,12 @@ const LOOPBACK_V6 = /** @type {Prefix} */ (parsePrefix('::1/128'));
  * @param {string[]} allowed
  */
 function originAllowed(origin, allowed) {
-  const trimSlash = (/** @type {string} */ s) => s.replace(/\/+$/, '').toLowerCase();
+  // A loop, not /\/+$/: that pattern takes seconds on a long run of slashes, and Origin is read before sign-in.
+  const trimSlash = (/** @type {string} */ s) => {
+    let end = s.length;
+    while (end > 0 && s[end - 1] === '/') end--;
+    return s.slice(0, end).toLowerCase();
+  };
   const o = trimSlash(origin);
   return allowed.some((a) => trimSlash(a) === o);
 }

@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/signin.test.js, AoN Sign-In Spec 2.1.0 (tag v2.1.0, commit b038548).
+// Vendored from aon082910/aon-signin node/signin.test.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Tests for the Node module: the shared conformance cases plus unit tests that mirror
@@ -699,4 +699,14 @@ test('limiter: a key without an address has no address cap', () => {
   const lim = new Limiter();
   for (let i = 0; i < 200; i++) lim.fail(`own key ${i}`);
   assert.ok(!lim.blocked('own key 1') && !lim.blocked('other'));
+});
+
+test('an Origin of many slashes is checked at once', () => {
+  const p = new Proxies([]);
+  const origin = `${'/'.repeat(60_000)}x`;
+  const started = performance.now();
+  assert.equal(p.checkOrigin({ method: 'POST', host: 'app.local', remoteAddr: '192.0.2.1', headers: { origin } }, ['https://a.example/']), false);
+  assert.ok(performance.now() - started < 300);
+  const trailing = { method: 'POST', host: 'app.local', remoteAddr: '192.0.2.1', headers: { origin: 'https://A.example' } };
+  assert.equal(p.checkOrigin(trailing, ['https://a.example//']), true, 'case and trailing slashes still ignored');
 });

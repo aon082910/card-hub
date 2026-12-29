@@ -2,6 +2,7 @@
 // Run: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
 const { isPrivateIp } = require('../src/lib/safeFetch');
 const { startServer, newPassword } = require('./helpers');
 
@@ -10,7 +11,7 @@ test.before(async () => { s = await startServer({ portBase: 18080 }); });
 test.after(() => { s.stop(); });
 
 test('private and loopback addresses are recognised', () => {
-  for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.1.144', '169.254.169.254', '172.16.0.1', '::1', 'fd00::1', '::ffff:127.0.0.1', '0.0.0.0']) assert.equal(isPrivateIp(ip), true, ip);
+  for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.1.144', '169.254.169.254', '172.16.0.1', '::1', 'fd00::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:c0a8:101', '0.0.0.0']) assert.equal(isPrivateIp(ip), true, ip);
   for (const ip of ['8.8.8.8', '93.184.216.34']) assert.equal(isPrivateIp(ip), false, ip);
 });
 
@@ -118,6 +119,31 @@ test('import-image refuses internal addresses', async () => {
     assert.equal(r.status, 502, url);
     assert.match(r.json.error, /public|allowed|invalid|resolved/, url);
   }
+});
+
+test('trade match refuses internal addresses and never asks them', async () => {
+  let asked = 0;
+  const lan = http.createServer((req, res) => { asked++; res.end('{"cards":[]}'); });
+  await new Promise((r) => lan.listen(0, '127.0.0.1', r));
+  try {
+    for (const host of ['127.0.0.1', 'localhost', '[::ffff:127.0.0.1]']) {
+      const r = await s.req('POST', '/api/trade-match', { cookie: memberCookie, body: { url: `http://${host}:${lan.address().port}/share/abc` } });
+      assert.equal(r.status, 502, host);
+      assert.match(r.json.error, /not a public internet address/, host);
+    }
+    assert.equal(asked, 0);
+  } finally {
+    lan.close();
+  }
+});
+
+test('10 wrong current passwords block the password change, also with the right one', async () => {
+  const pw = newPassword();
+  assert.equal((await s.req('POST', '/api/auth/users', { cookie: adminCookie, body: { username: 'frank', password: pw } })).status, 201);
+  const { cookie } = await s.req('POST', '/api/auth/login', { body: { username: 'frank', password: pw } });
+  const change = (currentPassword) => s.req('POST', '/api/auth/change-password', { cookie, body: { currentPassword, newPassword: newPassword() } });
+  for (let i = 0; i < 10; i++) assert.equal((await change('wrong-' + i)).status, 401);
+  assert.equal((await change(pw)).status, 429);
 });
 
 test('non-image uploads are refused', async () => {

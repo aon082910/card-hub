@@ -14,7 +14,12 @@ function isPrivateIp(ip) {
     const l = ip.toLowerCase();
     if (l === '::1' || l === '::' || l.startsWith('fe80') || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('ff')) return true;
     const m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(l);
-    return m ? isPrivateIp(m[1]) : false;
+    if (m) return isPrivateIp(m[1]);
+    // The same IPv4-in-IPv6 address the way URL writes it: ::ffff:7f00:1 is 127.0.0.1.
+    const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(l);
+    if (!hex) return false;
+    const [hi, lo] = [parseInt(hex[1], 16), parseInt(hex[2], 16)];
+    return isPrivateIp([hi >> 8, hi & 255, lo >> 8, lo & 255].join('.'));
   }
   const p = ip.split('.').map(Number);
   if (p.length !== 4 || p.some((n) => !Number.isInteger(n))) return true;

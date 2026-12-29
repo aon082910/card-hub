@@ -1,5 +1,6 @@
 const express = require('express');
 const { db } = require('../db');
+const { fetchPublic } = require('../lib/safeFetch');
 
 const router = express.Router();
 
@@ -31,9 +32,7 @@ router.post('/', async (req, res) => {
   const apiUrl = `${target.origin}/api/public/share/${match[1]}`;
   let theirData;
   try {
-    const resp = await fetch(apiUrl, { signal: AbortSignal.timeout(10000) });
-    if (!resp.ok) throw new Error(`fetch failed (${resp.status})`);
-    theirData = await resp.json();
+    theirData = JSON.parse((await fetchPublic(apiUrl)).buffer.toString('utf8')) || {};
   } catch (e) {
     return res.status(502).json({ error: `Could not fetch that share link: ${e.message}` });
   }

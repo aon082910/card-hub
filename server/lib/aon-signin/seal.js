@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/seal.js, AoN Sign-In Spec 2.1.0 (tag v2.1.0, commit b038548).
+// Vendored from aon082910/aon-signin node/seal.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Optional part (2.1): authenticator secrets at rest (S-2FA-2, S-2FA-9). Port of go/signin/seal.go.
