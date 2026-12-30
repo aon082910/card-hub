@@ -10,6 +10,8 @@ const sso = require('../sso');
 
 const { checkPolicy, hashPassword, verify, verifyDummy, SetupBusyError, StepBusyError, StepEndedError, PendingFullError } = signin;
 const ROLES = new Set(['admin', 'member']);
+// Open sign-up: at most 5 new accounts per client address per hour.
+const signups = new signin.Limiter({ max: 5, windowMs: 60 * 60 * 1000, maxPerClient: -1 });
 
 // Express 4 does not catch a rejected promise: pass it to the error handler instead of crashing.
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -53,6 +55,15 @@ router.post('/register', wrap(async (req, res) => {
   if (typeof username !== 'string' || username.trim().length < 3) return res.status(400).json({ error: 'username must be at least 3 characters' });
   const bad = policyError(password);
   if (bad) return res.status(400).json({ error: bad });
+  if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username.trim())) {
+    return res.status(400).json({ error: 'That username is already taken.' });
+  }
+  // Counted before the hash, so requests sent at the same time cannot slip past the limit.
+  const { client } = clientOf(req);
+  if (signups.blocked(client)) {
+    return res.status(429).json({ error: 'Too many new accounts from this address. Try again in an hour.' });
+  }
+  signups.fail(client);
   const hash = await hashPassword(password);
   let info;
   try {
