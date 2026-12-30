@@ -4,6 +4,9 @@ const { fetchPublic } = require('../lib/safeFetch');
 
 const router = express.Router();
 
+// Express 4 does not catch errors in async routes: without this one that gets out stops the server.
+const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+
 function normalize(s) {
   return String(s || '').trim().toLowerCase();
 }
@@ -16,7 +19,7 @@ function cardKey(c) {
 // Trade list. Direction is inferred from what kind of link they shared: if they shared
 // a want list, we show what you could offer them; otherwise we show what of theirs
 // matches what you're looking for.
-router.post('/', async (req, res) => {
+router.post('/', wrap(async (req, res) => {
   const { url } = req.body;
   if (!url) return res.status(400).json({ error: 'url required' });
 
@@ -40,6 +43,7 @@ router.post('/', async (req, res) => {
   const theirCards = Array.isArray(theirData.cards) ? theirData.cards : [];
   const theirByKey = new Map();
   for (const c of theirCards) {
+    if (!c || typeof c !== 'object') continue;
     const k = cardKey(c);
     if (k !== '||' && !theirByKey.has(k)) theirByKey.set(k, c);
   }
@@ -59,6 +63,6 @@ router.post('/', async (req, res) => {
     .map((c) => ({ card: c, theirs: theirByKey.get(cardKey(c)) }));
 
   res.json({ theirLabel: theirData.label, theirKind: theirData.kind, direction, matches });
-});
+}));
 
 module.exports = router;
