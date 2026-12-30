@@ -96,3 +96,31 @@ test('missing columns and empty cells get the default values', async (t) => {
   assert.equal(rows.length, 2);
   for (const c of rows) assert.deepEqual([c.category, c.is_graded, c.quantity, c.status], ['sports', 0, 1, 'owned']);
 });
+
+test('empty cells in a CSV file and in the custom import get the default values', async (t) => {
+  const s = await startServer({ portBase: 29000 });
+  t.after(() => s.stop());
+  const cookie = await claim(s, 'aon0829', newPassword());
+  const csv = 'Category,Graded,Player/Character,Qty,Status,Notes\n,,Empty cells,,,\ntcg,yes,Full cells,3,wanted,kept\n';
+  const r = await s.req('POST', '/api/import/csv', { cookie, body: csv, headers: { 'content-type': 'text/csv', 'x-aon-request': '1' } });
+  assert.deepEqual([r.status, r.json], [200, { inserted: 2, totalRows: 2 }], 'CSV import');
+
+  const mapping = JSON.stringify({ 0: 'category', 2: 'player_or_character', 3: 'quantity', 4: 'status', 5: 'notes' });
+  const sheet = await workbook([['Kind', 'Graded', 'Who', 'Count', 'State', 'Text'], [null, null, 'Empty cells', null, null, null], ['tcg', null, 'Full cells', 3, 'wanted', 'kept']]);
+  for (const [name, bytes] of [['cards.csv', csv], ['cards.xlsx', sheet]]) {
+    const form = new FormData();
+    form.append('file', new Blob([bytes]), name);
+    form.append('mapping', mapping);
+    const c = await fetch(`${s.base}/api/import/custom`, { method: 'POST', headers: { cookie, 'x-aon-request': '1' }, body: form, signal: AbortSignal.timeout(5000) });
+    const json = await c.json();
+    assert.deepEqual([c.status, json.inserted, json.totalRows], [200, 2, 2], `custom import of ${name}: ${json.error}`);
+  }
+
+  const { rows } = (await s.req('GET', '/api/cards', { cookie })).json;
+  assert.equal(rows.length, 6);
+  for (const c of rows) {
+    const got = [c.category, c.quantity, c.status, c.notes];
+    assert.deepEqual(got, c.player_or_character === 'Empty cells' ? ['sports', 1, 'owned', null] : ['tcg', 3, 'wanted', 'kept']);
+  }
+  assert.equal(rows.filter((c) => c.is_graded === 1).length, 1, 'Graded is read from the CSV file');
+});

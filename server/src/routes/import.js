@@ -36,6 +36,14 @@ function coerceRow(row) {
   return out;
 }
 
+// One card to insert: every listed field with its value from the row, its default, or null.
+function cardValues(row, fields, userId) {
+  const data = coerceRow(row);
+  const card = { user_id: userId };
+  for (const f of fields) card[f] = data[f] ?? REQUIRED_DEFAULTS[f] ?? null;
+  return card;
+}
+
 router.post('/excel', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'no file' });
 
@@ -69,11 +77,7 @@ router.post('/excel', upload.single('file'), async (req, res) => {
 
   const tx = db.transaction((rows) => {
     for (const row of rows) {
-      const data = coerceRow(row);
-      const fields = { user_id: req.session.userId };
-      for (const f of importFields) {
-        fields[f] = f in data ? data[f] : (REQUIRED_DEFAULTS[f] ?? null);
-      }
+      const fields = cardValues(row, importFields, req.session.userId);
       if (!fields.player_or_character && !fields.set_name) continue;
       insertStmt.run(fields);
       inserted++;
@@ -107,9 +111,7 @@ router.post('/csv', express.text({ type: '*/*', limit: '10mb' }), (req, res) => 
         const field = HEADER_TO_FIELD[h.trim()];
         if (field) raw[field] = values[idx];
       });
-      const data = coerceRow(raw);
-      const fields = { user_id: req.session.userId };
-      for (const f of fieldNames) fields[f] = f in data ? data[f] : null;
+      const fields = cardValues(raw, fieldNames, req.session.userId);
       if (!fields.player_or_character && !fields.set_name) continue;
       insertStmt.run(fields);
       inserted++;
@@ -182,9 +184,7 @@ router.post('/custom', upload.single('file'), async (req, res) => {
           if (!field) continue;
           raw[field] = row[Number(colIndex)];
         }
-        const data = coerceRow(raw);
-        const fields = { user_id: req.session.userId };
-        for (const f of usedFields) fields[f] = f in data ? data[f] : null;
+        const fields = cardValues(raw, usedFields, req.session.userId);
         if (!fields.player_or_character && !fields.set_name) continue;
         insertStmt.run(fields);
         inserted++;

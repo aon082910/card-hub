@@ -30,6 +30,9 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.9 (2026-12-30)
+CSV import and the import with your own column mapping: empty Category, Graded, Qty and Status cells get the normal default values. Before, one empty cell made the import refuse the whole file.
+
 ### 3.2.8 (2026-12-30)
 - Security update for the import with your own column mapping. If other people have an account on your Card-Hub, update soon.
 - An error in the Excel export, the photo catalog, the label sheet or the trade match no longer stops the server. You get an error message.
