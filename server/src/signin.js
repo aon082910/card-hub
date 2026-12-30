@@ -1,4 +1,4 @@
-// Card-Hub's use of the AoN Sign-In Spec 2.1.0 (vendored module in ../lib/aon-signin, rules in its SPEC.md).
+// Card-Hub's use of the AoN Sign-In Spec 2.2.0 (vendored module in ../lib/aon-signin, rules in its SPEC.md).
 // Everything about who is signed in lives here: trusted proxies, the first-login setup code, the
 // sign-in rate limit, sessions and the cross-site write check. Rule IDs (S-...) point at the spec.
 // The second step (authenticator app) is in secondStep.js, single sign-on in sso.js.
@@ -28,6 +28,23 @@ const setup = new SetupCode((code) => {
 
 // S-RATE-1: sign-in and setup failures, per client address and username.
 const limiter = new Limiter();
+
+// S-RATE-5: counts a try before the slow check, in the same step that looks whether the key is blocked, so tries
+// that arrive together cannot all pass. null: too many tries. A wrong password or code leaves the try counted and
+// limiter.success clears it. A handler that ends without an answer about the password or code calls giveBack();
+// wrap does it for an unexpected error.
+function countTry(req, key) {
+  const tried = limiter.attempt(key);
+  if (tried) (req.tries ||= []).push(tried);
+  return tried;
+}
+
+// Express 4 does not catch a rejected promise: pass it to the error handler instead of crashing. The tries of
+// the request are given back first (that does nothing for a try that limiter.success cleared).
+const wrap = (fn) => (req, res, next) => fn(req, res, next).catch((err) => {
+  for (const tried of req.tries || []) tried.giveBack();
+  next(err);
+});
 
 // Accounts with no password yet: the first account on a new install, or one cleared by reset-password
 // or by the default-password check below. Read from the database every time, never cached (S-SETUP-7).
@@ -165,6 +182,8 @@ module.exports = {
   setup,
   limiter,
   limitKey,
+  countTry,
+  wrap,
   unclaimedCount,
   ensureSetupCode,
   clearDefaultPasswords,

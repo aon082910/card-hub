@@ -3,7 +3,7 @@
 // Optional per account: it is on when users.totp_secret is set. Single sign-on accounts never use it.
 
 const { db, DATA_DIR } = require('./db');
-const { signin, logSignin, setCookie, readCookie, limiter, limitKey, clientOf } = require('./signin');
+const { signin, logSignin, setCookie, readCookie, limiter, limitKey, countTry, clientOf } = require('./signin');
 
 const { Sealer, keyPath } = require('../lib/aon-signin/seal.js');
 
@@ -182,13 +182,12 @@ function endStepCookie(req, res) {
 async function proveOwner(req, user, { password, code }, { backupOk = true } = {}) {
   const { client } = clientOf(req);
   const key = limitKey(client, user.username);
-  if (limiter.blocked(key)) return { status: 429, error: 'Too many failed tries. Try again in 15 minutes.' };
   if (typeof password !== 'string' || typeof code !== 'string') return { status: 400, error: 'password and code required' };
+  if (!countTry(req, key)) return { status: 429, error: 'Too many failed tries. Try again in 15 minutes.' };
   const ok = user.source !== 'sso' && user.password_hash && (await signin.verify(password, user.password_hash)).ok;
   let kind = null;
   if (ok) kind = useTotpCode(user.id, code) ? 'code' : backupOk && useBackup(user.id, code) ? 'backup code' : null;
   if (!kind) {
-    limiter.fail(key);
     logSignin('account check failed', user.username, client, 'wrong password or code');
     return { status: 401, error: 'The password or the code is not right.' };
   }

@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/oidc.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
+// Vendored from aon082910/aon-signin node/oidc.js, AoN Sign-In Spec 2.2.0 (tag v2.2.0, commit 5ecbb8d).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Single sign-on with OpenID Connect (S-OIDC-1 to S-OIDC-10). Port of go/signin/oidc.go.

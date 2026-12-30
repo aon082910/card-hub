@@ -6,14 +6,13 @@
 const express = require('express');
 const { db, logAudit } = require('../db');
 const {
-  signin, limiter, limitKey, clientOf, readCookie, setCookie, startSession, logSignin,
+  signin, limiter, limitKey, countTry, wrap, clientOf, readCookie, setCookie, startSession, logSignin,
 } = require('../signin');
 const second = require('../secondStep');
 const sso = require('../sso');
 
 const { OIDCError, OIDC_STATE_TTL, SSO_LIMIT_NAME, ssoNeedsSecondStep, PendingFullError } = signin;
 
-const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const router = express.Router();
 
 router.use((req, res, next) => {
@@ -36,16 +35,17 @@ function toLogin(res, message) {
 router.get('/start', wrap(async (req, res) => {
   const { client } = clientOf(req);
   const key = limitKey(client, SSO_LIMIT_NAME);
-  if (limiter.blocked(key)) return toLogin(res, 'Too many failed sign-ins. Try again in 15 minutes.');
+  const tried = countTry(req, key);
+  if (!tried) return toLogin(res, 'Too many failed sign-ins. Try again in 15 minutes.');
   let begun;
   try {
     begun = await sso.begin();
   } catch (err) {
     if (!(err instanceof OIDCError)) throw err;
-    limiter.fail(key);
     logSignin('single sign-on could not start', SSO_LIMIT_NAME, client, err.kind);
     return toLogin(res, 'Single sign-on is not available right now.');
   }
+  tried.giveBack(); // a start that works is not a failed try; the callback counts its own
   setCookie(req, res, sso.BINDING_COOKIE, begun.binding, OIDC_STATE_TTL);
   res.redirect(302, begun.url);
 }));
@@ -55,14 +55,14 @@ router.get('/callback', wrap(async (req, res) => {
   const { client } = clientOf(req);
   const key = limitKey(client, SSO_LIMIT_NAME);
   setCookie(req, res, sso.BINDING_COOKIE, '', 0);
-  if (limiter.blocked(key)) return toLogin(res, 'Too many failed sign-ins. Try again in 15 minutes.');
+  const tried = countTry(req, key); // counted until the sign-in or the link is right (S-RATE-5)
+  if (!tried) return toLogin(res, 'Too many failed sign-ins. Try again in 15 minutes.');
   let link;
   let claims;
   try {
     ({ claims, link } = await sso.finish(req.query, readCookie(req, sso.BINDING_COOKIE)));
   } catch (err) {
     if (!(err instanceof OIDCError)) throw err;
-    limiter.fail(key);
     logSignin('single sign-on failed', SSO_LIMIT_NAME, client, err.kind);
     return toLogin(res, SHOWN[err.kind] || 'Single sign-on failed. Try again.');
   }
@@ -73,7 +73,6 @@ router.get('/callback', wrap(async (req, res) => {
     const user = db.prepare('SELECT username FROM users WHERE id = ?').get(Number(link));
     const name = user ? user.username : `#${link}`;
     if (why) {
-      limiter.fail(key);
       logSignin('single sign-on bind refused', name, client, why);
       return res.redirect(302, `/settings?sso_link=${encodeURIComponent('Single sign-on was not linked: ' + why + '.')}`);
     }
@@ -84,7 +83,6 @@ router.get('/callback', wrap(async (req, res) => {
 
   const found = sso.accountFor(claims);
   if (found.refused) {
-    limiter.fail(key);
     logSignin('single sign-on refused', claims.claims.preferred_username || '', client, found.refused);
     return toLogin(res, 'There is no Card-Hub account for that sign-in. Ask the admin.');
   }
@@ -94,19 +92,23 @@ router.get('/callback', wrap(async (req, res) => {
     // is known to ask for its second factor (OIDC_PROVIDER_2FA).
     if (ssoNeedsSecondStep(true, sso.providerTwoFactor())) {
       if (!second.isOn(user)) {
-        limiter.fail(key);
         logSignin('single sign-on refused', user.username, client, 'admin without the second step');
         return toLogin(res, 'Turn on the second step for this account, or sign in with the password.');
       }
       const adminKey = limitKey(client, user.username);
-      if (limiter.blocked(adminKey)) return toLogin(res, 'Too many failed sign-ins. Try again in 15 minutes.');
+      const adminTry = countTry(req, adminKey); // counted like the password step (S-2FA-5)
+      if (!adminTry) {
+        tried.giveBack();
+        return toLogin(res, 'Too many failed sign-ins. Try again in 15 minutes.');
+      }
       try {
         second.beginStep(req, res, user, 'sso');
       } catch (err) {
-        if (err instanceof PendingFullError) return toLogin(res, 'Too many sign-ins are waiting. Try again in a few minutes.');
-        throw err;
+        if (!(err instanceof PendingFullError)) throw err;
+        adminTry.giveBack();
+        tried.giveBack();
+        return toLogin(res, 'Too many sign-ins are waiting. Try again in a few minutes.');
       }
-      limiter.fail(adminKey); // counted like the password step (S-2FA-5)
       limiter.success(key);
       logSignin('single sign-on ok, waiting for the second step', user.username, client);
       return res.redirect(302, '/login?second_step=1');
@@ -148,16 +150,17 @@ router.post('/link', wrap(async (req, res) => {
   if (proof.error) return res.status(proof.status).json({ error: proof.error });
   const { client } = clientOf(req);
   const key = limitKey(client, SSO_LIMIT_NAME);
-  if (limiter.blocked(key)) return res.status(429).json({ error: 'Too many failed sign-ins. Try again in 15 minutes.' });
+  const tried = countTry(req, key);
+  if (!tried) return res.status(429).json({ error: 'Too many failed sign-ins. Try again in 15 minutes.' });
   let begun;
   try {
     begun = await sso.begin(String(user.id));
   } catch (err) {
     if (!(err instanceof OIDCError)) throw err;
-    limiter.fail(key);
     logSignin('single sign-on link could not start', user.username, client, err.kind);
     return res.status(502).json({ error: 'Single sign-on is not available right now.' });
   }
+  tried.giveBack();
   setCookie(req, res, sso.BINDING_COOKIE, begun.binding, OIDC_STATE_TTL);
   logSignin('single sign-on link started', user.username, client);
   res.json({ url: begun.url });

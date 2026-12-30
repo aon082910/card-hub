@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/setup.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
+// Vendored from aon082910/aon-signin node/setup.js, AoN Sign-In Spec 2.2.0 (tag v2.2.0, commit 5ecbb8d).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // One-time first-login setup code (S-SETUP-2..9). Port of go/signin/setup.go.
@@ -107,7 +107,7 @@ export class SetupCode {
    * only if fn resolves; if fn throws, the code stays valid, the try is not counted, and the error
    * is rethrown.
    *
-   * Resolves true when claimed, false for a wrong code or no code waiting (count it in the limiter).
+   * Resolves true when claimed, false for a wrong code or no code waiting (a failed try for the limiter).
    * Rejects with SetupBusyError while another claim is waiting for its fn. The code is checked before
    * the first await, so two requests cannot both pass.
    * @param {string} input
