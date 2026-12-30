@@ -19,6 +19,10 @@ const HEADER_TO_FIELD = {
   'Current Value': 'current_value', 'Status': 'status', 'Notes': 'notes',
 };
 
+// Columns the database never leaves empty, with the defaults of schema.sql. A sheet without the column,
+// or with an empty cell, gets the default.
+const REQUIRED_DEFAULTS = { category: 'sports', is_graded: 0, quantity: 1, status: 'owned' };
+
 const NUMERIC_FIELDS = new Set(['quantity', 'cost_basis', 'current_value', 'print_run']);
 
 function coerceRow(row) {
@@ -34,10 +38,27 @@ function coerceRow(row) {
 
 router.post('/excel', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'no file' });
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(req.file.buffer);
-  const ws = wb.worksheets[0];
-  const headerRow = ws.getRow(1).values.slice(1).map(h => String(h).trim());
+
+  // Express 4 does not catch errors in async routes: one that gets out of here stops the server.
+  const rows = [];
+  try {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(req.file.buffer);
+    const ws = wb.worksheets[0];
+    const headerRow = ws.getRow(1).values.slice(1).map(h => String(h).trim());
+    ws.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      const values = row.values.slice(1);
+      const obj = {};
+      headerRow.forEach((h, i) => {
+        const field = HEADER_TO_FIELD[h];
+        if (field) obj[field] = values[i];
+      });
+      rows.push(obj);
+    });
+  } catch {
+    return res.status(400).json({ error: 'This file cannot be read as an Excel file (.xlsx).' });
+  }
 
   let inserted = 0;
   const importFields = Object.values(HEADER_TO_FIELD).filter((v, i, a) => a.indexOf(v) === i);
@@ -51,7 +72,7 @@ router.post('/excel', upload.single('file'), async (req, res) => {
       const data = coerceRow(row);
       const fields = { user_id: req.session.userId };
       for (const f of importFields) {
-        fields[f] = f in data ? data[f] : null;
+        fields[f] = f in data ? data[f] : (REQUIRED_DEFAULTS[f] ?? null);
       }
       if (!fields.player_or_character && !fields.set_name) continue;
       insertStmt.run(fields);
@@ -59,19 +80,11 @@ router.post('/excel', upload.single('file'), async (req, res) => {
     }
   });
 
-  const rows = [];
-  ws.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
-    const values = row.values.slice(1);
-    const obj = {};
-    headerRow.forEach((h, i) => {
-      const field = HEADER_TO_FIELD[h];
-      if (field) obj[field] = values[i];
-    });
-    rows.push(obj);
-  });
-
-  tx(rows);
+  try {
+    tx(rows);
+  } catch (e) {
+    return res.status(400).json({ error: `Nothing was imported: ${e.message}` });
+  }
   res.json({ inserted, totalRows: rows.length });
 });
 
