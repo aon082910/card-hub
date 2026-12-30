@@ -9,6 +9,17 @@ const { baseUrl: signinBaseUrl } = require('../signin');
 
 const router = express.Router();
 
+// Express 4 does not catch errors in async routes: without this one that gets out stops the server.
+const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+
+// Sends a finished document. Called last, so an error while it is drawn can still get a normal error answer.
+function sendPdf(res, doc, filename) {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  doc.pipe(res);
+  doc.end();
+}
+
 const PRESETS = {
   full: null, // all columns
   insurance: ['id', 'category', 'player_or_character', 'set_name', 'year', 'manufacturer', 'card_number',
@@ -61,7 +72,7 @@ function columnsForPreset(preset) {
   return EXPORT_COLUMNS.filter((c) => keys.includes(c.key));
 }
 
-router.get('/excel', async (req, res) => {
+router.get('/excel', wrap(async (req, res) => {
   const cards = getFilteredCards(req.query, req.session.userId);
   const columns = columnsForPreset(req.query.preset);
   const wb = new ExcelJS.Workbook();
@@ -72,11 +83,11 @@ router.get('/excel', async (req, res) => {
   for (const card of cards) ws.addRow(card);
   ws.autoFilter = { from: 'A1', to: `${String.fromCharCode(64 + columns.length)}1` };
 
+  const file = Buffer.from(await wb.xlsx.writeBuffer());
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename="card-hub-collection.xlsx"');
-  await wb.xlsx.write(res);
-  res.end();
-});
+  res.send(file);
+}));
 
 router.get('/csv', (req, res) => {
   const cards = getFilteredCards(req.query, req.session.userId);
@@ -160,15 +171,12 @@ router.get('/pdf', (req, res) => {
 });
 
 // Photo catalog: same filters, but shows the front image (when present) next to each card's details.
-router.get('/pdf-photos', async (req, res) => {
+router.get('/pdf-photos', wrap(async (req, res) => {
   const cards = getFilteredCards(req.query, req.session.userId);
   const images = db.prepare('SELECT * FROM card_images WHERE side = ?').all('front');
   const frontByCard = new Map(images.map((i) => [i.card_id, i.filename]));
 
   const doc = new PDFDocument({ margin: 30, size: 'A4' });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', 'attachment; filename="card-hub-photo-catalog.pdf"');
-  doc.pipe(res);
 
   doc.fontSize(18).text('Card-Hub Photo Catalog', { align: 'center' });
   doc.moveDown(1);
@@ -196,12 +204,12 @@ router.get('/pdf-photos', async (req, res) => {
     doc.y = top + rowHeight;
   }
 
-  doc.end();
-});
+  sendPdf(res, doc, 'card-hub-photo-catalog.pdf');
+}));
 
 // Printable label sheet: one QR code (linking to the card's detail page) + short text per card.
 // ids can be passed as a comma-separated query param, or the same category/status filters as other exports.
-router.get('/labels', async (req, res) => {
+router.get('/labels', wrap(async (req, res) => {
   let cards;
   if (req.query.ids) {
     const ids = String(req.query.ids).split(',').map(Number).filter(Boolean);
@@ -213,9 +221,6 @@ router.get('/labels', async (req, res) => {
 
   const baseUrl = signinBaseUrl(req);
   const doc = new PDFDocument({ margin: 20, size: 'letter' });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', 'attachment; filename="card-hub-labels.pdf"');
-  doc.pipe(res);
 
   const cols = 3;
   const labelW = 170;
@@ -248,7 +253,7 @@ router.get('/labels', async (req, res) => {
     else { x += labelW + gap; }
   }
 
-  doc.end();
-});
+  sendPdf(res, doc, 'card-hub-labels.pdf');
+}));
 
 module.exports = router;

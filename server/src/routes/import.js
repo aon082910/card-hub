@@ -170,6 +170,8 @@ router.post('/custom', upload.single('file'), async (req, res) => {
     const { headers, rows } = await parseAnySpreadsheet(req.file);
     const usedFields = [...new Set(Object.values(columnToField).filter(Boolean))];
     if (!usedFields.length) return res.status(400).json({ error: 'map at least one column' });
+    // These names become part of the SQL text below, so only the names on the list may pass.
+    if (!usedFields.every((f) => CARD_FIELD_OPTIONS.includes(f))) return res.status(400).json({ error: 'unknown card field in the column mapping' });
     const insertStmt = db.prepare(`INSERT INTO cards (user_id, ${usedFields.join(',')}) VALUES (@user_id, ${usedFields.map((f) => '@' + f).join(',')})`);
 
     let inserted = 0;
