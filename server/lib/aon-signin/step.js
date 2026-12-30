@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/step.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
+// Vendored from aon082910/aon-signin node/step.js, AoN Sign-In Spec 2.2.0 (tag v2.2.0, commit 5ecbb8d).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Pending second steps between a correct password and a right code (S-2FA-5). Port of go/signin/step.go.
@@ -91,7 +91,7 @@ export class SecondStep {
    * Runs check(user) for the pending step of token. check verifies the code (totpVerify or useBackupCode)
    * and saves the new last step or the remaining backup codes.
    * Resolves { user, ok: true } for a right code (the step is used up: make the session), or
-   * { user, ok: false } for a wrong code (count it in the limiter; after maxTries the step ends).
+   * { user, ok: false } for a wrong code (a failed try for the limiter; after maxTries the step ends).
    * Rejects with StepEndedError (ask for the password again) or StepBusyError (not a wrong try). An error
    * from check is passed on; it is not a wrong try and the step stays.
    * @param {string} token

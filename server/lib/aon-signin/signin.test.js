@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/signin.test.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
+// Vendored from aon082910/aon-signin node/signin.test.js, AoN Sign-In Spec 2.2.0 (tag v2.2.0, commit 5ecbb8d).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Tests for the Node module: the shared conformance cases plus unit tests that mirror
@@ -7,6 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer, get } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -673,8 +674,11 @@ test('conformance: oidc_link', () => {
   }
 });
 
-test('conformance: limiter', () => {
-  for (const c of cases.limiter) {
+test('conformance: limiter and limiter_attempt', () => {
+  assert.ok(cases.limiter.length && cases.limiter_attempt.length);
+  for (const c of [...cases.limiter, ...cases.limiter_attempt]) {
+    /** @type {Map<string, any>} */
+    const attempts = new Map();
     let clock = 1800000000;
     const lim = new Limiter({ now: () => clock * 1000, maxPerClient: c.max_per_client });
     /** @param {any[]} steps @param {string} at */
@@ -684,7 +688,19 @@ test('conformance: limiter', () => {
         if (st.op === 'fail') for (let n = 0; n < st.times; n++) lim.fail(key);
         else if (st.op === 'spray') {
           for (let k = 0; k < st.count; k++) for (let n = 0; n < st.times; n++) lim.fail(limitKey(st.client, `${st.prefix}${k}`));
-        } else if (st.op === 'success') lim.success(key);
+        } else if (st.op === 'attempt') {
+          for (let n = 0; n < st.times; n++) {
+            const a = lim.attempt(key);
+            assert.equal(a !== null, st.want, `${c.name} step ${at}${i}: attempt ${n}`);
+            if (st.id) attempts.set(st.id, a);
+          }
+        } else if (st.op === 'attempt_spray') {
+          for (let k = 0; k < st.count; k++) for (let n = 0; n < st.times; n++) {
+            const a = lim.attempt(limitKey(st.client, `${st.prefix}${k}`));
+            assert.equal(a !== null, st.want, `${c.name} step ${at}${i}: name ${k}`);
+          }
+        } else if (st.op === 'give_back') attempts.get(st.id).giveBack();
+        else if (st.op === 'success') lim.success(key);
         else if (st.op === 'advance') clock += st.seconds;
         else if (st.op === 'repeat') for (let n = 0; n < st.times; n++) run(st.steps, `${at}${i}.`);
         else if (st.op === 'blocked') assert.equal(lim.blocked(key), st.want, `${c.name} step ${at}${i}`);
@@ -693,6 +709,22 @@ test('conformance: limiter', () => {
     };
     run(c.steps, '');
   }
+});
+
+// Every request passes or fails the check before the first one finishes its password hash (S-RATE-5).
+test('limiter: a burst gets no more guesses than the limit', async () => {
+  /** @param {(i: number) => string} name */
+  const burst = async (name) => {
+    const lim = new Limiter();
+    const answers = await Promise.all(Array.from({ length: 200 }, async (_, i) => {
+      const a = lim.attempt(limitKey('203.0.113.9', name(i)));
+      await new Promise((done) => setImmediate(done)); // the hash
+      return a !== null;
+    }));
+    return answers.filter(Boolean).length;
+  };
+  assert.equal(await burst(() => 'aon0829'), 10);
+  assert.equal(await burst((i) => `user${i}`), 50);
 });
 
 test('limiter: a key without an address has no address cap', () => {
@@ -709,4 +741,40 @@ test('an Origin of many slashes is checked at once', () => {
   assert.ok(performance.now() - started < 300);
   const trailing = { method: 'POST', host: 'app.local', remoteAddr: '192.0.2.1', headers: { origin: 'https://A.example' } };
   assert.equal(p.checkOrigin(trailing, ['https://a.example//']), true, 'case and trailing slashes still ignored');
+});
+
+test('repeated header lines: every X-Forwarded-For line counts, a repeated sign-in header is refused', async () => {
+  const { proxies: p } = Proxies.parse('127.0.0.1');
+  const server = createServer((req, res) => {
+    const info = fromNode(req);
+    res.end(JSON.stringify({ ...p.clientOf(info), user: p.proxyUser(info, 'Remote-User'), from: p.proxyUser(info, 'From') }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  /** @param {Record<string, string | string[]>} headers an array is sent as one line per value */
+  const ask = (headers) =>
+    new Promise((resolve, reject) => {
+      const { port } = /** @type {import('node:net').AddressInfo} */ (server.address());
+      get({ host: '127.0.0.1', port, headers, agent: false }, (res) => {
+        let body = '';
+        res.on('data', (d) => (body += d)).on('end', () => resolve(JSON.parse(body)));
+      }).on('error', reject);
+    });
+  try {
+    // A proxy may add its own line under one that the client sent.
+    const spoofed = await ask({ 'X-Forwarded-For': ['192.168.1.5', '203.0.113.9'] });
+    assert.deepEqual([spoofed.client, spoofed.local], ['203.0.113.9', false]);
+    const empty = await ask({ 'Cf-Connecting-IP': ['', '203.0.113.9'] });
+    assert.deepEqual([empty.client, empty.local], ['127.0.0.1', false]);
+    assert.equal((await ask({ 'Remote-User': 'admin' })).user, 'admin');
+    assert.equal((await ask({ 'Remote-User': ['admin', 'guest'] })).user, '', 'two names');
+    assert.equal((await ask({ 'Remote-User': ['admin', ''] })).user, '', 'a name and an empty line');
+    // Node keeps only the first line of some headers, "From" among them.
+    assert.equal((await ask({ From: 'admin' })).from, 'admin');
+    assert.equal((await ask({ From: ['admin', 'guest'] })).from, '', 'the dropped line is not seen');
+  } finally {
+    server.close();
+  }
+  const lines = { remoteAddr: '127.0.0.1', headers: { 'remote-user': ['admin', 'guest'] } };
+  assert.equal(p.proxyUser(lines, 'Remote-User'), '', 'an array of two');
+  assert.equal(p.proxyUser({ ...lines, headers: { 'remote-user': ['admin'] } }, 'Remote-User'), 'admin', 'an array of one');
 });

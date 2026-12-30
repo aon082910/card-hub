@@ -1,7 +1,7 @@
-// Vendored from aon082910/aon-signin node/limit.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
+// Vendored from aon082910/aon-signin node/limit.js, AoN Sign-In Spec 2.2.0 (tag v2.2.0, commit 5ecbb8d).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
-// Failed sign-in counter (S-RATE-1, S-RATE-2, S-RATE-4). Port of go/signin/limit.go.
+// Failed sign-in counter (S-RATE-1, S-RATE-2, S-RATE-4, S-RATE-5). Port of go/signin/limit.go.
 
 /**
  * Builds the key from the client address (Proxies.client) and the username (case-insensitive). The
@@ -24,7 +24,8 @@ function clientOf(key) {
 
 /**
  * Counts failed sign-in and setup tries per key. 10 failures in 15 minutes block the key (S-RATE-1), 50 over
- * all names block the client address (S-RATE-4).
+ * all names block the client address (S-RATE-4). Use attempt before the password check, so tries that arrive
+ * together cannot all pass (S-RATE-5).
  */
 export class Limiter {
   /** @typedef {{ n: number, first: number }} Hit */
@@ -60,7 +61,8 @@ export class Limiter {
 
   /**
    * Reports whether key has used up its tries in the current window (S-RATE-1), or its client address has
-   * used up the tries of all names together (S-RATE-4).
+   * used up the tries of all names together (S-RATE-4). It counts nothing: before a password or code check use
+   * attempt.
    * @param {string} key
    */
   blocked(key) {
@@ -85,16 +87,48 @@ export class Limiter {
   }
 
   /**
-   * Records one failed try.
+   * Checks key as blocked does and counts the try, in one step (S-RATE-5). null: blocked, nothing is counted,
+   * answer "too many tries". Call it before the password hash. Then:
+   * - wrong password or code: nothing, the try is counted;
+   * - signed in: success(key);
+   * - right password, second step still to come: nothing, the try stays counted (S-2FA-5);
+   * - no answer about the password or code (an internal error, busy): giveBack() on the result. It works once,
+   *   and does nothing after a success for the key or the end of the window, so it never takes back another
+   *   request's try.
+   * @param {string} key
+   * @returns {{ giveBack: () => void } | null}
+   */
+  attempt(key) {
+    if (this.blocked(key)) return null;
+    /** @type {Hit | null} */
+    let hit = this.#count(key);
+    return {
+      giveBack: () => {
+        if (hit && this.#hits.get(key) === hit && --hit.n === 0) this.#drop(key);
+        hit = null;
+      },
+    };
+  }
+
+  /**
+   * Records one failed try. Do not call it for a try that attempt counted.
    * @param {string} key
    */
   fail(key) {
+    this.#count(key);
+  }
+
+  /**
+   * @param {string} key
+   * @returns {Hit}
+   */
+  #count(key) {
     const now = this.now();
-    const h = this.#hits.get(key);
-    if (h && now - h.first <= this.windowMs) {
-      h.n++;
+    let hit = this.#hits.get(key);
+    if (hit && now - hit.first <= this.windowMs) {
+      hit.n++;
     } else {
-      const hit = { n: 1, first: now };
+      hit = { n: 1, first: now };
       this.#hits.set(key, hit);
       const client = clientOf(key);
       if (client !== null) {
@@ -107,6 +141,7 @@ export class Limiter {
         if (now - v.first > this.windowMs) this.#drop(k);
       }
     }
+    return hit;
   }
 
   /**

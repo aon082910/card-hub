@@ -5,10 +5,9 @@
 const express = require('express');
 const QRCode = require('qrcode');
 const { db, logAudit } = require('../db');
-const { clientOf, logSignin } = require('../signin');
+const { clientOf, logSignin, wrap } = require('../signin');
 const second = require('../secondStep');
 
-const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const router = express.Router();
 
 // The account of this session; only local password accounts may change a second step.

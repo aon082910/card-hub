@@ -1,4 +1,4 @@
-// Vendored from aon082910/aon-signin node/sso.test.js, AoN Sign-In Spec 2.1.0 (tag v2.1.1, commit ec4d2af).
+// Vendored from aon082910/aon-signin node/sso.test.js, AoN Sign-In Spec 2.2.0 (tag v2.2.0, commit 5ecbb8d).
 // Do not edit here: fix it in aon-signin and copy it in again together with testdata/cases.json.
 
 // Tests for the optional files seal.js and sso.js (2.1): the shared cases, the key file, and the client over

@@ -1,6 +1,6 @@
 {
   "name": "aon-signin",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Node reference module of the AoN Sign-In Spec (SPEC.md in the repo root).",
   "private": true,
   "type": "module",
