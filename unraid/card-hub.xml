@@ -30,6 +30,9 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.4 (2026-12-29)
+Security update. With open sign-up on, one address can make at most 5 new accounts per hour.
+
 ### 3.2.3 (2026-12-29)
 Security update. Trade match no longer opens addresses inside your network, so share links from another Card-Hub on the same home network are refused. Ten wrong current passwords in 15 minutes block the password change.
 
