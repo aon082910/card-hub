@@ -43,7 +43,8 @@ function requireName(card) {
   return String(card.player_or_character).trim();
 }
 
-const cardSets = (card) => [card.set_name, card.team_or_set].map(plain).filter(Boolean);
+// Team/Set is an older field that can still hold the previous set, so it counts only without a Set Name.
+const cardSet = (card) => plain(card.set_name) || plain(card.team_or_set);
 
 // Two-faced cards are listed as "Front // Back"; the front name is enough.
 function sameName(name, wanted) {
@@ -55,10 +56,10 @@ function sameName(name, wanted) {
 function pickPrinting(card, candidates, source) {
   const name = requireName(card);
   const number = plainNumber(card.card_number);
-  const sets = cardSets(card);
+  const set = cardSet(card);
   const named = candidates.filter((c) => sameName(c.name, name));
   if (!named.length) throw new Error(`No ${source} card is named exactly "${name}". Check Player/Character, Set Name and Card #.`);
-  let fits = named.filter((c) => (!number || plainNumber(c.number) === number) && (!sets.length || c.setName === undefined || sets.includes(plain(c.setName))));
+  let fits = named.filter((c) => (!number || plainNumber(c.number) === number) && (!set || c.setName === undefined || plain(c.setName) === set));
   if (!fits.length) throw new Error(`${source} has "${name}", but not with this Set Name and Card #. Correct them, or enter the value yourself.`);
   if (fits.length > 1 && card.rarity) {
     const sameRarity = fits.filter((c) => plain(c.rarity) === plain(card.rarity));
@@ -71,11 +72,11 @@ function pickPrinting(card, candidates, source) {
 async function tcgdexProvider(card) {
   let results = await searchPokemon(requireName(card));
   // The search does not say which set a card is in, so find the set by name first; its id starts the card id.
-  const sets = cardSets(card);
-  if (results.length && sets.length) {
-    const ids = (await listPokemonSets()).filter((s) => sets.includes(plain(s.name))).map((s) => `${s.id}-`);
+  const set = cardSet(card);
+  if (results.length && set) {
+    const ids = (await listPokemonSets()).filter((s) => plain(s.name) === set).map((s) => `${s.id}-`);
     if (!ids.length) throw new Error(`TCGdex has no set named "${card.set_name || card.team_or_set}". Correct the Set Name, or enter the value yourself.`);
-    results = results.map((r) => ({ ...r, setName: ids.some((id) => r.id.startsWith(id)) ? sets[0] : null }));
+    results = results.map((r) => ({ ...r, setName: ids.some((id) => r.id.startsWith(id)) ? set : null }));
   }
   const detail = await getPokemonCard(pickPrinting(card, results, 'TCGdex').id);
   if (detail.marketPriceUsd == null) throw new Error(`Found "${detail.name}" on TCGdex, but no TCGplayer price is available for it.`);

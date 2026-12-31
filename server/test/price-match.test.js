@@ -56,6 +56,8 @@ test('TCGdex: set and number pick the printing, anything unclear asks', async ()
   assert.equal(await price(card('Testasaur', null, '#30')), 30, 'the number alone is enough when only one has it');
   assert.equal(await price(card('Testasaur', 'Alpha Set')), 10, 'the set alone is enough when it has one');
   assert.equal(await price(card('Solo')), 7, 'the only printing there is');
+  assert.equal(await price({ ...card('Testasaur', null, '30'), team_or_set: 'Beta Set' }), 30, 'Team/Set stands in for an empty Set Name');
+  await assert.rejects(price({ ...card('Testasaur', 'Alpha Set', '30'), team_or_set: 'Beta Set' }), /Set Name/, 'an old Team/Set does not count next to a Set Name');
   for (const c of [card('Testasaur'), card('Testasaur', null, '4'), card('Testasaur', 'Beta Set'), card('Testasaur', 'Alpha Set', '30'), card('Testasaur', 'Unknown Set', '4'), card('Testasaur', null, '77'), card(null, 'Alpha Set', '4')]) {
     await assert.rejects(price(c), /Set Name|Card #|Player\/Character/, JSON.stringify(c));
   }
