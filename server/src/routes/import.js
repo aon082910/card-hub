@@ -124,7 +124,8 @@ router.post('/excel', upload.single('file'), async (req, res) => {
 
 router.post('/csv', express.text({ type: '*/*', limit: '10mb' }), (req, res) => {
   const text = req.body;
-  if (!text) return res.status(400).json({ error: 'no csv body' });
+  // A JSON body arrives here already parsed, as an object: only plain text is a CSV file.
+  if (typeof text !== 'string' || !text) return res.status(400).json({ error: 'no csv body' });
   let parsed;
   try { parsed = parseCsv(text); } catch (e) { return res.status(400).json({ error: `Nothing was imported: ${e.message}` }); }
   const { headers, rows, rowNumbers } = parsed;

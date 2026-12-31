@@ -64,3 +64,10 @@ test('prices with a currency sign are read, and one that cannot be read is repor
   const custom = await send('/api/import/custom', file, { 0: 'player_or_character', 1: 'cost_basis', 2: 'current_value' });
   assert.deepEqual([custom.json.inserted, custom.json.warnings], [3, warnings]);
 });
+
+test('a JSON body is refused: only plain text is a CSV file', async () => {
+  for (const body of ['["Player/Character"]', '{"length":1000000000}']) {
+    const r = await s.req('POST', '/api/import/csv', { cookie, body, headers: { 'content-type': 'application/json', 'x-aon-request': '1' } });
+    assert.deepEqual([r.status, r.json.error], [400, 'no csv body']);
+  }
+});
