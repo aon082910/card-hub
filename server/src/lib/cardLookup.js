@@ -36,6 +36,13 @@ async function searchPokemon(query) {
   }));
 }
 
+// All sets as { id, name }. A card id is the set id, a dash and the number in the set.
+async function listPokemonSets() {
+  const res = await fetch(`${TCGDEX_BASE}/sets`, { headers: APP_HEADERS });
+  if (!res.ok) throw new Error(`TCGdex set list failed (${res.status})`);
+  return (await res.json()).map((s) => ({ id: s.id, name: s.name }));
+}
+
 async function getPokemonCard(id) {
   const res = await fetch(`${TCGDEX_BASE}/cards/${encodeURIComponent(id)}`, { headers: APP_HEADERS });
   if (!res.ok) throw new Error(`TCGdex card lookup failed (${res.status})`);
@@ -80,6 +87,10 @@ async function searchYugioh(query) {
     setName: c.card_sets && c.card_sets[0] ? c.card_sets[0].set_name : null,
     rarity: c.card_sets && c.card_sets[0] ? c.card_sets[0].set_rarity : null,
     marketPriceUsd: extractYugiohPrice(c),
+    // Every printing with its own price (for the price lookup, which must not mix them up).
+    printings: (c.card_sets || []).map((s) => ({
+      name: c.name, setName: s.set_name, number: s.set_code, rarity: s.set_rarity, marketPriceUsd: parseFloat(s.set_price) > 0 ? parseFloat(s.set_price) : null,
+    })),
   }));
 }
 
@@ -101,8 +112,9 @@ async function pokewalletLookup(query, apiKey) {
   return res.json();
 }
 
-async function searchMagic(query) {
-  const res = await fetch(`${SCRYFALL_BASE}/cards/search?q=${encodeURIComponent(query)}`, { headers: APP_HEADERS });
+// allPrintings: one result per printing. Without it Scryfall gives one printing of its own choice per card.
+async function searchMagic(query, { allPrintings = false } = {}) {
+  const res = await fetch(`${SCRYFALL_BASE}/cards/search?q=${encodeURIComponent(query)}${allPrintings ? '&unique=prints' : ''}`, { headers: APP_HEADERS });
   if (res.status === 404) return []; // Scryfall returns 404 when nothing matches
   if (!res.ok) throw new Error(`Scryfall search failed (${res.status})`);
   const json = await res.json();
@@ -234,6 +246,6 @@ async function tcgplayerLookup(query, clientId, clientSecret) {
 }
 
 module.exports = {
-  searchPokemon, getPokemonCard, searchYugioh, pokewalletLookup, searchMagic, findCardKingdomPrice,
+  searchPokemon, listPokemonSets, getPokemonCard, searchYugioh, pokewalletLookup, searchMagic, findCardKingdomPrice,
   ebaySearchActiveListings, tcgplayerLookup,
 };
