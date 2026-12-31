@@ -4,11 +4,10 @@ const path = require('path');
 const multer = require('multer');
 const { db, DATA_DIR, logAudit } = require('../db');
 const { BACKUPS_DIR, listBackups, takeBackup } = require('../lib/backupJob');
+const { stageRestore: stageFile, removeDb } = require('../lib/restoreDb');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 200 * 1024 * 1024 } });
-
-const SQLITE_MAGIC = 'SQLite format 3\0';
 
 function requireAdmin(req, res, next) {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId);
@@ -49,7 +48,7 @@ router.get('/:filename/download', (req, res) => {
 router.delete('/:filename', (req, res) => {
   const filePath = safeBackupPath(req.params.filename);
   if (!filePath) return res.status(404).json({ error: 'not found' });
-  fs.unlinkSync(filePath);
+  removeDb(filePath);
   logAudit({ userId: req.session.userId, action: 'delete', entityType: 'backup', details: req.params.filename });
   res.status(204).end();
 });
@@ -58,10 +57,8 @@ router.delete('/:filename', (req, res) => {
 // open database file directly, since swapping it out from under an active connection
 // risks corruption. A container restart is required to actually apply it.
 function stageRestore(buffer, sourceLabel, req, res) {
-  if (buffer.length < 16 || buffer.toString('utf8', 0, 16) !== SQLITE_MAGIC) {
-    return res.status(400).json({ error: 'That file does not look like a SQLite database.' });
-  }
-  fs.writeFileSync(path.join(DATA_DIR, 'restore-pending.db'), buffer);
+  const problem = stageFile(DATA_DIR, buffer);
+  if (problem) return res.status(400).json({ error: `${problem} Nothing was staged.` });
   logAudit({ userId: req.session.userId, action: 'update', entityType: 'backup', details: `staged restore from ${sourceLabel}` });
   res.json({ staged: true, message: 'Restore staged - restart the Card-Hub container to apply it.' });
 }

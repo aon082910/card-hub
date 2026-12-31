@@ -57,7 +57,7 @@ export default function Settings() {
   }
 
   async function handleRestore(filename) {
-    if (!confirm(`Restore the database from "${filename}"? Your current data will be replaced after you restart the container. This cannot be undone from within the app.`)) return;
+    if (!confirm(`Restore the database from "${filename}"? Your current data will be replaced after you restart the container. The current database is kept in the backup list as a pre-restore file.`)) return;
     try {
       const res = await api.restoreBackup(filename);
       setBackupMsg({ ok: true, text: res.message });
@@ -68,7 +68,7 @@ export default function Settings() {
 
   async function handleRestoreUpload() {
     if (!restoreFile) return;
-    if (!confirm('Restore the database from this uploaded file? Your current data will be replaced after you restart the container. This cannot be undone from within the app.')) return;
+    if (!confirm('Restore the database from this uploaded file? Your current data will be replaced after you restart the container. The current database is kept in the backup list as a pre-restore file.')) return;
     try {
       const res = await api.restoreBackupUpload(restoreFile);
       setBackupMsg({ ok: true, text: res.message });
