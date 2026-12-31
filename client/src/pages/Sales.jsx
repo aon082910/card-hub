@@ -7,6 +7,7 @@ export default function Sales() {
   const [sales, setSales] = useState([]);
   const [cards, setCards] = useState([]);
   const [form, setForm] = useState({ card_id: '', quantity_sold: 1, sale_price: '', fees: 0, shipping_cost: 0, platform: '', buyer: '', sale_date: '', notes: '' });
+  const [error, setError] = useState(null);
 
   function load() {
     api.listSales().then(setSales);
@@ -17,7 +18,13 @@ export default function Sales() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.card_id || !form.sale_price) return;
-    await api.createSale({ ...form, card_id: Number(form.card_id) });
+    setError(null);
+    try {
+      await api.createSale({ ...form, card_id: Number(form.card_id) });
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
     setForm({ card_id: '', quantity_sold: 1, sale_price: '', fees: 0, shipping_cost: 0, platform: '', buyer: '', sale_date: '', notes: '' });
     load();
   }
@@ -67,6 +74,7 @@ export default function Sales() {
             </label>
           </div>
           <button className="btn primary" type="submit">{t('sales_record')}</button>
+          {error && <p className="error-text">{error}</p>}
         </form>
       </section>
 

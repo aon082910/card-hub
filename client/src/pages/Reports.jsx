@@ -12,6 +12,17 @@ const FIELD_LABELS = {
   purchase_date: 'Purchase Date', purchase_source: 'Purchase Source', current_value: 'Current Value', status: 'Status',
 };
 
+// Prices the import could not read: those cards were added without them.
+function ImportWarnings({ list }) {
+  if (!list || !list.length) return null;
+  return (
+    <div className="error-text">
+      {list.slice(0, 20).map((w, i) => <p key={i}>{w}</p>)}
+      {list.length > 20 && <p>and {list.length - 20} more</p>}
+    </div>
+  );
+}
+
 export default function Reports() {
   const { t } = useLanguage();
   const [category, setCategory] = useState('');
@@ -160,6 +171,7 @@ export default function Reports() {
             {importResult.error ? `Error: ${importResult.error}` : `Imported ${importResult.inserted} of ${importResult.totalRows} rows.`}
           </p>
         )}
+        <ImportWarnings list={importResult?.warnings} />
       </section>
 
       <section className="panel">
@@ -216,6 +228,7 @@ export default function Reports() {
             {customResult.error ? `Error: ${customResult.error}` : `Imported ${customResult.inserted} of ${customResult.totalRows} rows.`}
           </p>
         )}
+        <ImportWarnings list={customResult?.warnings} />
       </section>
     </div>
   );

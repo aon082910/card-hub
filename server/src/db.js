@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const { hashToken } = require('../lib/aon-signin/index.js');
+const { applyPendingRestore } = require('./lib/restoreDb');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data');
 const IMAGES_DIR = path.join(DATA_DIR, 'images');
@@ -14,16 +15,9 @@ const dbPath = path.join(DATA_DIR, 'cardhub.db');
 // A restore staged via Settings -> Automated Backups writes the chosen backup here rather
 // than swapping the live file while it's open (unsafe with an active WAL). Swap it in now,
 // before anything opens the database - this only takes effect after a container restart.
+// restoreDb.js checks the file first and keeps the database it replaces in the backups folder.
 // The reset-password command (cli.js) sets CARDHUB_CLI so it never swaps files under a running server.
-const pendingRestorePath = path.join(DATA_DIR, 'restore-pending.db');
-if (process.env.CARDHUB_CLI !== '1' && fs.existsSync(pendingRestorePath)) {
-  for (const suffix of ['', '-wal', '-shm']) {
-    const p = dbPath + suffix;
-    if (fs.existsSync(p)) fs.unlinkSync(p);
-  }
-  fs.renameSync(pendingRestorePath, dbPath);
-  console.log('Card-Hub: restored database from a staged backup');
-}
+if (process.env.CARDHUB_CLI !== '1') applyPendingRestore(DATA_DIR, dbPath);
 
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');

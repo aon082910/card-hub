@@ -1,6 +1,7 @@
 const express = require('express');
 const { db } = require('../db');
 const { takeSnapshot } = require('../lib/snapshotJob');
+const { REMAINING_COST, SOLD_COST } = require('../lib/costs');
 
 const router = express.Router();
 
@@ -10,15 +11,16 @@ router.get('/', (req, res) => {
     SELECT
       COUNT(*) as card_lines,
       COALESCE(SUM(quantity), 0) as total_quantity,
-      COALESCE(SUM(cost_basis), 0) as total_cost,
+      COALESCE(SUM(${REMAINING_COST}), 0) as total_cost,
       COALESCE(SUM(current_value * quantity), 0) as total_value
-    FROM cards WHERE status != 'sold' AND user_id = ?
+    FROM cards c WHERE status != 'sold' AND user_id = ?
   `).get(userId);
 
   const salesTotals = db.prepare(`
     SELECT
       COALESCE(SUM(s.sale_price), 0) as total_revenue,
       COALESCE(SUM(s.fees + s.shipping_cost), 0) as total_costs,
+      COALESCE(SUM(${SOLD_COST}), 0) as total_card_cost,
       COUNT(*) as total_sales
     FROM sales s JOIN cards c ON c.id = s.card_id WHERE c.user_id = ?
   `).get(userId);
@@ -39,7 +41,7 @@ router.get('/', (req, res) => {
 
   res.json({
     totals,
-    profit: salesTotals.total_revenue - salesTotals.total_costs,
+    profit: salesTotals.total_revenue - salesTotals.total_costs - salesTotals.total_card_cost,
     salesTotals,
     byCategory,
     recentSales,

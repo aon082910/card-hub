@@ -7,6 +7,7 @@ export default function Trades() {
   const [trades, setTrades] = useState([]);
   const [cards, setCards] = useState([]);
   const [form, setForm] = useState({ card_id: '', direction: 'out', counterparty: '', quantity: 1, value_estimate: '', trade_date: '', notes: '' });
+  const [error, setError] = useState(null);
 
   function load() {
     api.listTrades().then(setTrades);
@@ -17,7 +18,13 @@ export default function Trades() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.card_id) return;
-    await api.createTrade({ ...form, card_id: Number(form.card_id) });
+    setError(null);
+    try {
+      await api.createTrade({ ...form, card_id: Number(form.card_id) });
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
     setForm({ card_id: '', direction: 'out', counterparty: '', quantity: 1, value_estimate: '', trade_date: '', notes: '' });
     load();
   }
@@ -65,6 +72,7 @@ export default function Trades() {
             </label>
           </div>
           <button className="btn primary" type="submit">{t('trades_log')}</button>
+          {error && <p className="error-text">{error}</p>}
         </form>
       </section>
 

@@ -1,6 +1,7 @@
 const express = require('express');
 const { db } = require('../db');
 const { signin } = require('../signin');
+const { REMAINING_COST } = require('../lib/costs');
 
 const router = express.Router();
 
@@ -45,8 +46,8 @@ router.get('/cards/:id', (req, res) => {
 router.get('/dashboard', (req, res) => {
   const totals = db.prepare(`
     SELECT COUNT(*) as card_lines, COALESCE(SUM(quantity), 0) as total_quantity,
-      COALESCE(SUM(cost_basis), 0) as total_cost, COALESCE(SUM(current_value * quantity), 0) as total_value
-    FROM cards WHERE status != 'sold' AND user_id = ?
+      COALESCE(SUM(${REMAINING_COST}), 0) as total_cost, COALESCE(SUM(current_value * quantity), 0) as total_value
+    FROM cards c WHERE status != 'sold' AND user_id = ?
   `).get(req.apiUserId);
   res.json(totals);
 });

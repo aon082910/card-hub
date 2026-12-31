@@ -1,5 +1,8 @@
 const express = require('express');
-const { db, logAudit } = require('../db');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { db, IMAGES_DIR, logAudit } = require('../db');
 
 const router = express.Router();
 
@@ -91,8 +94,42 @@ router.post('/:id/cancel', (req, res) => {
   res.json(hydrate(db.prepare('SELECT * FROM trade_requests WHERE id = ?').get(tr.id)));
 });
 
-// Both parties agreed in real life (cards mailed, handed over, etc.) - this is the step
-// that actually reassigns ownership of the agreed cards between the two collections.
+// What the new owner gets of a card: what it is and its market value. Cost, notes, tags, storage, purchase and
+// consignment details, and the sales and trade history, are the giver's own and stay with the giver.
+const COPIED_FIELDS = ['category', 'sport_or_game', 'player_or_character', 'team_or_set', 'set_name', 'year', 'manufacturer',
+  'card_number', 'parallel_variant', 'rarity', 'is_graded', 'grading_company', 'grade', 'cert_number', 'raw_condition',
+  'serial_number', 'print_run', 'current_value'].join(', ');
+
+// Moves one copy of a card to another account, as a new card there. The giver's line gets one copy smaller and an
+// outgoing trade in its history. newFiles collects the image files made, for clean-up when the trade fails.
+function handOver(cardId, from, to, newFiles) {
+  const card = db.prepare('SELECT id, quantity, status, player_or_character, set_name FROM cards WHERE id = ? AND user_id = ?').get(cardId, from.id);
+  if (!card || card.quantity < 1 || card.status === 'sold') {
+    const name = (card && (card.player_or_character || card.set_name)) || `Card #${cardId}`;
+    throw Object.assign(new Error(`${name} is no longer in the collection of ${from.username}, so nothing was moved.`), { status: 409 });
+  }
+  const copyId = db.prepare(`INSERT INTO cards (user_id, quantity, ${COPIED_FIELDS}) SELECT ?, 1, ${COPIED_FIELDS} FROM cards WHERE id = ?`)
+    .run(to.id, card.id).lastInsertRowid;
+  // Own image files: deleting a card deletes its files, which must not take the other owner's images away.
+  for (const img of db.prepare('SELECT filename, side FROM card_images WHERE card_id = ? ORDER BY id').all(card.id)) {
+    const source = path.join(IMAGES_DIR, img.filename);
+    if (!fs.existsSync(source)) continue;
+    const filename = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${path.extname(img.filename)}`;
+    newFiles.push(path.join(IMAGES_DIR, filename));
+    fs.copyFileSync(source, path.join(IMAGES_DIR, filename));
+    db.prepare('INSERT INTO card_images (card_id, filename, side) VALUES (?, ?, ?)').run(copyId, filename, img.side);
+  }
+  db.prepare("INSERT INTO trades (card_id, direction, counterparty, quantity) VALUES (?, 'out', ?, 1)").run(card.id, to.username);
+  // The last copy left: "sold" is the status that takes a card out of the collection, share and friend lists.
+  db.prepare(`
+    UPDATE cards SET quantity = quantity - 1, updated_at = datetime('now'),
+      status = CASE WHEN quantity = 1 THEN 'sold' ELSE status END, for_trade = CASE WHEN quantity = 1 THEN 0 ELSE for_trade END
+    WHERE id = ?
+  `).run(card.id);
+}
+
+// Both parties agreed in real life (cards mailed, handed over, etc.) - this is the step that
+// actually moves the agreed cards between the two collections: one copy of each card on the list.
 router.post('/:id/complete', (req, res) => {
   const me = req.session.userId;
   const tr = db.prepare(`
@@ -103,18 +140,23 @@ router.post('/:id/complete', (req, res) => {
   const offeredIds = JSON.parse(tr.offered_card_ids || '[]');
   const requestedIds = JSON.parse(tr.requested_card_ids || '[]');
 
+  const user = db.prepare('SELECT id, username FROM users WHERE id = ?');
+  const requester = user.get(tr.requester_id);
+  const recipient = user.get(tr.recipient_id);
+  const newFiles = [];
+
   const tx = db.transaction(() => {
-    if (offeredIds.length) {
-      db.prepare(`UPDATE cards SET user_id = ?, updated_at = datetime('now') WHERE id IN (${offeredIds.map(() => '?').join(',')}) AND user_id = ?`)
-        .run(tr.recipient_id, ...offeredIds, tr.requester_id);
-    }
-    if (requestedIds.length) {
-      db.prepare(`UPDATE cards SET user_id = ?, updated_at = datetime('now') WHERE id IN (${requestedIds.map(() => '?').join(',')}) AND user_id = ?`)
-        .run(tr.requester_id, ...requestedIds, tr.recipient_id);
-    }
+    for (const id of offeredIds) handOver(id, requester, recipient, newFiles);
+    for (const id of requestedIds) handOver(id, recipient, requester, newFiles);
     db.prepare(`UPDATE trade_requests SET status = 'completed', completed_at = datetime('now') WHERE id = ?`).run(tr.id);
   });
-  tx();
+  try {
+    tx();
+  } catch (e) {
+    for (const file of newFiles) fs.rmSync(file, { force: true });
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    throw e;
+  }
 
   logAudit({ userId: me, action: 'update', entityType: 'trade_request', entityId: tr.id, details: 'completed - cards transferred' });
   res.json(hydrate(db.prepare('SELECT * FROM trade_requests WHERE id = ?').get(tr.id)));

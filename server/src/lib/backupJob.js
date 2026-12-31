@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { db, DATA_DIR, getSetting } = require('../db');
+const { KEPT_PREFIX } = require('./restoreDb');
 
 const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 if (!fs.existsSync(BACKUPS_DIR)) fs.mkdirSync(BACKUPS_DIR, { recursive: true });
@@ -15,9 +16,13 @@ function listBackups() {
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
+// The databases kept from before a restore are listed, but they are not part of the daily backups: they are never
+// pruned and do not count as today's backup.
+const ordinaryBackups = () => listBackups().filter((b) => !b.filename.startsWith(KEPT_PREFIX));
+
 function pruneOldBackups() {
   const retention = Number(getSetting('backup_retention', 14)) || 14;
-  const backups = listBackups();
+  const backups = ordinaryBackups();
   for (const b of backups.slice(retention)) {
     fs.unlinkSync(path.join(BACKUPS_DIR, b.filename));
   }
@@ -41,7 +46,7 @@ function startScheduler() {
     const now = new Date();
     if (now.getHours() !== targetHour) return;
     const today = now.toISOString().slice(0, 10);
-    const last = listBackups()[0];
+    const last = ordinaryBackups()[0];
     if (last && last.created_at.slice(0, 10) === today) return;
     takeBackup()
       .then(() => console.log('Card-Hub: took daily database backup'))
