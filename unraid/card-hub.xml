@@ -30,6 +30,13 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.10 (2026-12-31)
+- Realized Profit subtracts what you paid, and Total Cost counts only copies you own.
+- Deleting a sale or outgoing trade gives the copies back; wrong quantities are refused. A completed trade gives the other side a clean copy of the card.
+- A looked-up price is saved only for the exact printing, and an old Team/Set no longer affects a lookup by Set Name.
+- CSV files with line breaks inside a cell import correctly, and prices that cannot be read are reported.
+- A restore is checked before it is used, and the database it replaces is kept.
+
 ### 3.2.9 (2026-12-30)
 - CSV import and the import with your own column mapping: empty Category, Graded, Qty and Status cells get the normal default values. Before, one empty cell made the import refuse the whole file.
 - Security update for the sign-in: many wrong passwords or codes sent at the same moment now all count, so at most 10 are checked.
@@ -131,7 +138,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-12-29</Date>
+  <Date>2026-12-31</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 
