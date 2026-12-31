@@ -1,9 +1,10 @@
 const { db, getSetting } = require('../db');
+const { REMAINING_COST } = require('./costs');
 
 function takeSnapshot(userId) {
   const totals = db.prepare(`
-    SELECT COUNT(*) as card_count, COALESCE(SUM(cost_basis), 0) as total_cost, COALESCE(SUM(current_value * quantity), 0) as total_value
-    FROM cards WHERE status != 'sold' AND user_id = ?
+    SELECT COUNT(*) as card_count, COALESCE(SUM(${REMAINING_COST}), 0) as total_cost, COALESCE(SUM(current_value * quantity), 0) as total_value
+    FROM cards c WHERE status != 'sold' AND user_id = ?
   `).get(userId);
   db.prepare('INSERT INTO portfolio_snapshots (user_id, total_value, total_cost, card_count) VALUES (?, ?, ?, ?)')
     .run(userId, totals.total_value, totals.total_cost, totals.card_count);
