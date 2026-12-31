@@ -9,6 +9,7 @@ export default function Messages() {
   const [conversations, setConversations] = useState([]);
   const [thread, setThread] = useState([]);
   const [tradeRequests, setTradeRequests] = useState([]);
+  const [tradeError, setTradeError] = useState(null);
   const [body, setBody] = useState('');
   const [friends, setFriends] = useState([]);
 
@@ -37,8 +38,13 @@ export default function Messages() {
     if (action === 'accept') await api.acceptTradeRequest(id);
     else if (action === 'decline') await api.declineTradeRequest(id);
     else if (action === 'complete') {
-      if (!confirm('Mark this trade completed? This transfers the agreed cards between collections right now.')) return;
-      await api.completeTradeRequest(id);
+      if (!confirm('Mark this trade completed? This moves one copy of each agreed card between the collections right now.')) return;
+      setTradeError(null);
+      try {
+        await api.completeTradeRequest(id);
+      } catch (err) {
+        setTradeError({ id, message: err.message });
+      }
     }
     loadThread();
   }
@@ -95,6 +101,7 @@ export default function Messages() {
                         <button className="btn small primary" onClick={() => respondTrade(tr.id, 'complete')}>Mark Completed</button>
                       </span>
                     )}
+                    {tradeError && tradeError.id === tr.id && <p className="error-text">{tradeError.message}</p>}
                   </div>
                 )}
               </div>
