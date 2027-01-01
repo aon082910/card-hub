@@ -30,6 +30,9 @@ import from another app's CSV/Excel export with your own column mapping.
   <ExtraSearchTerms>trading cards sports cards tcg pokemon yugioh magic the gathering collection inventory grading psa bgs cgc ludex collx slabfy tcdb manabox</ExtraSearchTerms>
   <Requires/>
   <Changes>
+### 3.2.11 (2027-01-01)
+- Importing a file with a cell full of quote marks, or with very many columns and rows, no longer stops the server for minutes.
+
 ### 3.2.10 (2026-12-31)
 - Realized Profit subtracts what you paid, and Total Cost counts only copies you own.
 - Deleting a sale or outgoing trade gives the copies back; wrong quantities are refused. A completed trade gives the other side a clean copy of the card.
@@ -138,7 +141,7 @@ binders, trade ledger, sales and profit reporting, Excel/CSV/PDF export and impo
 multi-user login with an admin API Keys panel, and a multi-language UI (English/
 Spanish/French).
   </Changes>
-  <Date>2026-12-31</Date>
+  <Date>2027-01-01</Date>
   <License>MIT</License>
   <MinVer>6.9</MinVer>
 
