@@ -71,3 +71,50 @@ test('a JSON body is refused: only plain text is a CSV file', async () => {
     assert.deepEqual([r.status, r.json.error], [400, 'no csv body']);
   }
 });
+
+// Every quote after the start of a cell used to read the whole cell again, so a small file of quotes stopped the
+// server for every user (code scanning alert 156): 300,000 of them took about 20 seconds.
+test('a long cell full of quotes does not hold up the server', async () => {
+  const cell = 'x' + '"'.repeat(300_000);
+  const started = Date.now();
+  const r = await csv(`Player/Character,Notes\nAlpha,${cell}\n`);
+  const ms = Date.now() - started;
+  assert.deepEqual([r.status, r.json], [200, { inserted: 1, totalRows: 1 }]);
+  assert.equal((await cards())[0].notes, cell);
+  assert.ok(ms < 4000, `the import took ${ms} ms`);
+});
+
+test('a quote opens a cell only when nothing but spaces stands before it', async () => {
+  const r = await csv('Player/Character,Notes\nAlpha, \t"a ""b"", c"\nBeta, x "y"\nGamma,"" "z"\nDelta,"x" "y"\n');
+  assert.deepEqual([r.status, r.json], [200, { inserted: 4, totalRows: 4 }]);
+  assert.deepEqual((await cards()).map((c) => [c.player_or_character, c.notes]), [['Alpha', 'a "b", c'], ['Beta', 'x "y"'], ['Delta', 'x "y"'], ['Gamma', 'z']]);
+});
+
+// Every row used to go through every column of the header (or of the mapping), so a small file with many short rows
+// and many columns stopped the server for every user.
+test('many columns and many short rows do not hold up the server', async () => {
+  const n = 40_000;
+  let started = Date.now();
+  const r = await csv(`${'x,'.repeat(n)}Player/Character\n${'a\n'.repeat(n)}`);
+  let ms = Date.now() - started;
+  assert.deepEqual([r.status, r.json], [200, { inserted: 0, totalRows: n }]);
+  assert.ok(ms < 4000, `the import took ${ms} ms`);
+
+  const mapping = Object.fromEntries(Array.from({ length: 20_000 }, (_, i) => [i, 'notes']));
+  started = Date.now();
+  const c = await send('/api/import/custom', `Name\n${'a\n'.repeat(20_000)}`, mapping);
+  ms = Date.now() - started;
+  assert.deepEqual([c.status, c.json.inserted, c.json.totalRows], [200, 0, 20_000]);
+  assert.ok(ms < 4000, `the custom import took ${ms} ms`);
+});
+
+test('when two columns give the same field, the last one counts', async () => {
+  const file = 'Player/Character,Notes,Notes\nAlpha,first,last\nBeta,only\n';
+  const expected = [['Alpha', 'last'], ['Beta', null]];
+  assert.equal((await csv(file)).status, 200);
+  assert.deepEqual((await cards()).map((c) => [c.player_or_character, c.notes]), expected);
+  await clear();
+  assert.equal((await send('/api/import/custom', file, { 0: 'player_or_character', 1: 'notes', 2: 'notes' })).json.inserted, 2);
+  const custom = (await cards()).map((c) => [c.player_or_character, c.notes]);
+  assert.deepEqual(custom, expected);
+});
