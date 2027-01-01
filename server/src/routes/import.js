@@ -240,8 +240,12 @@ function parseCsv(text) {
   let number = 1;
   let record = [];
   let cur = '';
+  // True while the cell has only white space. Kept as we go: reading the whole cell again at every quote would
+  // make a long cell full of quotes take minutes.
+  let blank = true;
   let inQuotes = false;
-  const endCell = () => { record.push(cur); cur = ''; };
+  const add = (ch) => { cur += ch; if (blank && ch.trim() !== '') blank = false; };
+  const endCell = () => { record.push(cur); cur = ''; blank = true; };
   const endRecord = () => {
     endCell();
     if (record.length > 1 || record[0] !== '') { records.push(record); numbers.push(number); }
@@ -251,15 +255,15 @@ function parseCsv(text) {
   for (let i = text.charCodeAt(0) === 0xfeff ? 1 : 0; i < text.length; i++) {
     const ch = text[i];
     if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      if (ch === '"' && text[i + 1] === '"') { add('"'); i++; }
       else if (ch === '"') inQuotes = false;
-      else cur += ch;
-    } else if (ch === '"' && cur.trim() === '') { inQuotes = true; cur = ''; }
+      else add(ch);
+    } else if (ch === '"' && blank) { inQuotes = true; cur = ''; }
     else if (ch === ',') endCell();
     else if (ch === '\n' || (ch === '\r' && text[i + 1] === '\n')) {
       if (ch === '\r') i++;
       endRecord();
-    } else cur += ch;
+    } else add(ch);
   }
   if (inQuotes) throw new Error(`the CSV file has a quote in row ${number} that is never closed.`);
   if (cur !== '' || record.length) endRecord();

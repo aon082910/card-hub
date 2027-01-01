@@ -71,3 +71,21 @@ test('a JSON body is refused: only plain text is a CSV file', async () => {
     assert.deepEqual([r.status, r.json.error], [400, 'no csv body']);
   }
 });
+
+// Every quote after the start of a cell used to read the whole cell again, so a small file of quotes stopped the
+// server for every user (code scanning alert 156): 300,000 of them took about 20 seconds.
+test('a long cell full of quotes does not hold up the server', async () => {
+  const cell = 'x' + '"'.repeat(300_000);
+  const started = Date.now();
+  const r = await csv(`Player/Character,Notes\nAlpha,${cell}\n`);
+  const ms = Date.now() - started;
+  assert.deepEqual([r.status, r.json], [200, { inserted: 1, totalRows: 1 }]);
+  assert.equal((await cards())[0].notes, cell);
+  assert.ok(ms < 4000, `the import took ${ms} ms`);
+});
+
+test('a quote opens a cell only when nothing but spaces stands before it', async () => {
+  const r = await csv('Player/Character,Notes\nAlpha, \t"a ""b"", c"\nBeta, x "y"\nGamma,"" "z"\nDelta,"x" "y"\n');
+  assert.deepEqual([r.status, r.json], [200, { inserted: 4, totalRows: 4 }]);
+  assert.deepEqual((await cards()).map((c) => [c.player_or_character, c.notes]), [['Alpha', 'a "b", c'], ['Beta', 'x "y"'], ['Delta', 'x "y"'], ['Gamma', 'z']]);
+});
