@@ -71,6 +71,24 @@ function cardValues(row, fields, userId, warn) {
   return card;
 }
 
+// Which column each card field is read from; of two columns for the same field the last one counts. Made once per
+// file: going through every column again for every row would stop the server on a file with many of both.
+function columnsOfHeaders(headers) {
+  const columns = new Map();
+  headers.forEach((h, i) => {
+    const field = HEADER_TO_FIELD[h.trim()];
+    if (field) columns.set(field, i);
+  });
+  return columns;
+}
+
+// The mapped cells of one row, by card field.
+function pickCells(columns, values) {
+  const row = {};
+  for (const [field, i] of columns) row[field] = values[i];
+  return row;
+}
+
 router.post('/excel', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'no file' });
 
@@ -81,16 +99,10 @@ router.post('/excel', upload.single('file'), async (req, res) => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(req.file.buffer);
     const ws = wb.worksheets[0];
-    const headerRow = ws.getRow(1).values.slice(1).map(h => String(h).trim());
+    const columns = columnsOfHeaders(ws.getRow(1).values.slice(1).map(String));
     ws.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return;
-      const values = row.values.slice(1);
-      const obj = {};
-      headerRow.forEach((h, i) => {
-        const field = HEADER_TO_FIELD[h];
-        if (field) obj[field] = values[i];
-      });
-      rows.push(obj);
+      rows.push(pickCells(columns, row.values.slice(1)));
       rowNumbers.push(rowNumber);
     });
   } catch {
@@ -135,15 +147,11 @@ router.post('/csv', express.text({ type: '*/*', limit: '10mb' }), (req, res) => 
   `);
 
   let inserted = 0;
+  const columns = columnsOfHeaders(headers);
   const warnings = newWarnings();
   const tx = db.transaction(() => {
     for (const [i, values] of rows.entries()) {
-      const raw = {};
-      headers.forEach((h, idx) => {
-        const field = HEADER_TO_FIELD[h.trim()];
-        if (field) raw[field] = values[idx];
-      });
-      const fields = cardValues(raw, fieldNames, req.session.userId, warnings.forRow(rowNumbers[i]));
+      const fields = cardValues(pickCells(columns, values), fieldNames, req.session.userId, warnings.forRow(rowNumbers[i]));
       if (!fields.player_or_character && !fields.set_name) continue;
       insertStmt.run(fields);
       inserted++;
@@ -209,16 +217,14 @@ router.post('/custom', upload.single('file'), async (req, res) => {
     if (!usedFields.every((f) => CARD_FIELD_OPTIONS.includes(f))) return res.status(400).json({ error: 'unknown card field in the column mapping' });
     const insertStmt = db.prepare(`INSERT INTO cards (user_id, ${usedFields.join(',')}) VALUES (@user_id, ${usedFields.map((f) => '@' + f).join(',')})`);
 
+    const columns = new Map();
+    for (const [colIndex, field] of Object.entries(columnToField)) if (field) columns.set(field, Number(colIndex));
+
     let inserted = 0;
     const warnings = newWarnings();
     const tx = db.transaction(() => {
       for (const [i, row] of rows.entries()) {
-        const raw = {};
-        for (const [colIndex, field] of Object.entries(columnToField)) {
-          if (!field) continue;
-          raw[field] = row[Number(colIndex)];
-        }
-        const fields = cardValues(raw, usedFields, req.session.userId, warnings.forRow(rowNumbers[i]));
+        const fields = cardValues(pickCells(columns, row), usedFields, req.session.userId, warnings.forRow(rowNumbers[i]));
         if (!fields.player_or_character && !fields.set_name) continue;
         insertStmt.run(fields);
         inserted++;
